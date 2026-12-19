@@ -380,10 +380,29 @@ function drawSphere(px,py,rad,col,alpha){
 }
 
 /* ---- system body: solid cube sphere, crisp at every zoom ---- */
+function drawBlock(x,y,sz,col,al){
+  var e=Math.max(1.2,Math.min(sz*0.15,3.6)), t=Math.max(1,sz*0.035);
+  ctx.globalAlpha=al; ctx.fillStyle=col; ctx.fillRect(x,y,sz,sz);
+  ctx.fillStyle='#fff';
+  ctx.globalAlpha=al*0.42; ctx.fillRect(x,y,sz,e); ctx.fillRect(x,y,e,sz);
+  ctx.fillStyle='#000';
+  ctx.globalAlpha=al*0.58; ctx.fillRect(x,y+sz-e,sz,e); ctx.fillRect(x+sz-e,y,e,sz);
+  ctx.globalAlpha=al*0.72;
+  ctx.fillRect(x,y+sz-t,sz,t); ctx.fillRect(x+sz-t,y,t,sz);
+  ctx.globalAlpha=al*0.55;
+  ctx.fillStyle='#fff'; ctx.fillRect(x,y,sz,t*0.9); ctx.fillRect(x,y,t*0.8,sz);
+  if(sz>=9){
+    var sc=Math.min(1,sz/(WW*0.96)), w=WW*sc, h=WH*sc;
+    ctx.globalAlpha=al*(0.62+0.24*Math.min(1,Math.max(0,(sz-24)/90)));
+    if(sz>=WW*0.96){ ctx.drawImage(wordCv,x+(sz-w)/2,y+(sz-h)/2,w,h); }
+    else { ctx.save(); ctx.beginPath(); ctx.rect(x,y,sz,sz); ctx.clip(); ctx.drawImage(wordCv,x+(sz-w)/2,y+(sz-h)/2,w,h); ctx.restore(); }
+  }
+  ctx.globalAlpha=1;
+}
 function drawCubeBall(px,py,rad,col,alpha){
   if(rad<2) return;
-  var cell=Math.max(3.4,Math.min(13.2,rad*0.34));
-  var n=Math.max(7,Math.min(44,Math.round(rad*2/cell)));
+  var cell=Math.max(13,Math.min(26,rad*0.24));
+  var n=Math.max(6,Math.min(44,Math.round(rad*2/cell)));
   var sub=rad*2/n, si=(px*3+py*7)|0, x0=px-rad, y0=py-rad;
   var jlo=Math.max(0,Math.floor(-y0/sub)), jhi=Math.min(n-1,Math.ceil((H-y0)/sub));
   var ilo=Math.max(0,Math.floor(-x0/sub)), ihi=Math.min(n-1,Math.ceil((W-x0)/sub));
@@ -397,7 +416,7 @@ function drawCubeBall(px,py,rad,col,alpha){
       var kk=(0.16+0.98*lam)*(0.62+0.38*z);
       var f=0.90+0.20*h2(i,j,si); if(f>1) f=1;
       var r=(col[0]*kk*f)|0, g=(col[1]*kk*f)|0, b=(col[2]*kk*f)|0;
-      drawTileLOD(x0+i*sub,y0+j*sub,sub,'rgb('+(r>255?255:r)+','+(g>255?255:g)+','+(b>255?255:b)+')',alpha,null);
+      drawBlock(x0+i*sub,y0+j*sub,sub,'rgb('+(r>255?255:r)+','+(g>255?255:g)+','+(b>255?255:b)+')',alpha);
     }
   }
 }
