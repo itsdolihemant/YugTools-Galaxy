@@ -788,7 +788,7 @@ function updateWorld(){
 
 /* ---- intro cinematic ---- */
 var cine={t:0, on:true, parts:null, flash:0, sk:true};
-var CINE_END=10.4, CINE_SETTLE=5.2, CINE_LOGO=9.0;
+var CINE_END=10.4, CINE_SETTLE=5.2, CINE_LOGO=9.0, CINE_FLY=2.6;
 function buildCine(){
   var n=760, parts=[];
   for(var i=0;i<n;i++){
@@ -805,16 +805,26 @@ function starDot(x,y,rad,core,glow){
   g.addColorStop(1,'rgba('+glow+',0)');
   ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,rad,0,6.2831853); ctx.fill();
 }
+var _gspr=null;
+function glowSpr(){
+  if(_gspr) return _gspr;
+  var c=document.createElement('canvas'); c.width=c.height=32;
+  var g=c.getContext('2d'), rg=g.createRadialGradient(16,16,0,16,16,16);
+  rg.addColorStop(0,'rgba(255,255,255,0.95)');
+  rg.addColorStop(0.35,'rgba(255,255,255,0.42)');
+  rg.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=rg; g.fillRect(0,0,32,32); _gspr=c; return c;
+}
 function drawCine(){
   if(!cine.parts) buildCine();
   var t=cine.t, ox=cx+panX, oy=cy+panY;
   if(t<3.75){
-    var p=Math.min(1,t/1.75), e=Math.pow(p,1.55);
-    var x1=W+70+(ox-W-70)*e, y1=-70+(oy+70)*e;
-    var x2=-70+(ox+70)*e, y2=H+70+(oy-H-70)*e;
+    var p=Math.min(1,t/CINE_FLY), e=p;
+    var x1=W*0.96+(ox-W*0.96)*e, y1=-8+(oy+8)*e;
+    var x2=-8+(ox+8)*e, y2=H*0.96+(oy-H*0.96)*e;
     var dx1=ox-x1, dy1=oy-y1, dx2=ox-x2, dy2=oy-y2;
-    if(t>1.75){
-      var q=(t-1.75)/2.0, rad=80*(1-q)+9*q, ang=q*6.2831853*2.6;
+    if(t>CINE_FLY){
+      var q=(t-CINE_FLY)/1.15, rad=80*(1-q)+9*q, ang=q*6.2831853*1.9;
       var nx1=ox+Math.cos(ang)*rad, ny1=oy+Math.sin(ang)*rad*0.70;
       var nx2=ox-Math.cos(ang)*rad, ny2=oy-Math.sin(ang)*rad*0.70;
       dx1=nx1-x1; dy1=ny1-y1; dx2=nx2-x2; dy2=ny2-y2;
@@ -823,21 +833,21 @@ function drawCine(){
     var tl=Math.min(1,0.35+0.65*e);
     ctx.lineCap='round';
     [[x1,y1,dx1,dy1,'120,200,255'],[x2,y2,dx2,dy2,'255,190,120']].forEach(function(a){
-      var L=Math.min(330, Math.hypot(a[2],a[3])*1.15+40);
+      var L=Math.min(430, Math.hypot(a[2],a[3])*1.6+70);
       var hx=a[0], hy=a[1], ux=a[2]/(Math.hypot(a[2],a[3])||1), uy=a[3]/(Math.hypot(a[3],a[3])||1);
       ux=a[2]/(Math.hypot(a[2],a[3])||1); uy=a[3]/(Math.hypot(a[2],a[3])||1);
       var gr=ctx.createLinearGradient(hx,hy,hx-ux*L,hy-uy*L);
       gr.addColorStop(0,'rgba('+a[4]+',0.95)');
       gr.addColorStop(0.35,'rgba('+a[4]+',0.35)');
       gr.addColorStop(1,'rgba('+a[4]+',0)');
-      ctx.strokeStyle=gr; ctx.lineWidth=3.4*tl;
+      ctx.strokeStyle=gr; ctx.lineWidth=4.2*tl;
       ctx.beginPath(); ctx.moveTo(hx,hy); ctx.lineTo(hx-ux*L,hy-uy*L); ctx.stroke();
       starDot(hx,hy,34,1,a[4]);
       starDot(hx,hy,11,1,'255,255,255');
     });
   }
   if(t>=3.75){
-    var fl=Math.max(0,Math.min(1,(t-3.75)/0.18))*(1-Math.max(0,Math.min(1,(t-4.35)/1.15)));
+    var fl=Math.max(0,Math.min(1,(t-3.75)/0.18))*(1-Math.max(0,Math.min(1,(t-4.25)/0.85)));
     cine.flash=fl;
     if(fl>0.01){
       var R=60+520*sm(Math.min(1,(t-3.75)/1.0));
@@ -863,8 +873,13 @@ function drawCine(){
       var al=(1-0.85*st*Math.min(1,age/1.6))*Math.min(1,age/0.25);
       ctx.globalAlpha=Math.max(0,al);
       ctx.fillStyle='rgb('+(cr|0)+','+(cg|0)+','+(cb|0)+')';
-      var sz=pt.sz*(1+0.4*o);
-      ctx.fillRect(bx-sz*0.5,by-sz*0.5,sz,sz);
+      var sz=pt.sz*(1+0.4*o), gsz=sz*4.6;
+      ctx.globalCompositeOperation='lighter';
+      ctx.globalAlpha=Math.max(0,al*0.40);
+      ctx.drawImage(glowSpr(),bx-gsz*0.5,by-gsz*0.5,gsz,gsz);
+      ctx.globalCompositeOperation='source-over';
+      ctx.globalAlpha=Math.max(0,al);
+      ctx.beginPath(); ctx.arc(bx,by,sz*0.55,0,6.2831853); ctx.fill();
     }
     ctx.globalAlpha=1;
   }
@@ -874,9 +889,10 @@ function drawCine(){
     if(!skipEl){
       skipEl=document.createElement('div');
       skipEl.textContent='Skip';
-      skipEl.style.cssText='position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:40;'+
+      skipEl.style.cssText='position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 60px);z-index:40;'+
         'font:500 11px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:0.12em;'+
-        'text-transform:uppercase;color:rgba(255,255,255,0.34);padding:9px 12px;cursor:pointer;'+
+        'text-transform:uppercase;color:rgba(255,255,255,0.34);min-width:44px;min-height:44px;box-sizing:border-box;'+
+        'display:flex;align-items:center;justify-content:center;padding:0 14px;cursor:pointer;'+
         'border:1px solid rgba(255,255,255,0.10);border-radius:9px;background:rgba(255,255,255,0.02);'+
         '-webkit-tap-highlight-color:transparent;';
       skipEl.onclick=function(ev){ ev.stopPropagation(); endCine(); };
@@ -900,8 +916,7 @@ function drawFrame(){
   drawField();
   drawMeteors();
   if(logoReady) drawLogo();
-  drawBodies();
-  drawComet();
+  if(!cine.on||cine.t>=CINE_SETTLE){ drawBodies(); drawComet(); }
   drawBursts();
   drawLabels();
   if(cine.on){ drawCine(); if(cine.t>=CINE_END) endCine(); }
