@@ -479,7 +479,7 @@ function onUp(e){
   var was=pts.size; pts.delete(e.pointerId);
   if(was===2){ lastDist=0; }
   if(pts.size===0){
-    if(down && down.moved<9 && performance.now()-down.t<420) tap(down.x,down.y);
+    if(down && down.moved<14 && performance.now()-down.t<500) tap(down.x,down.y);
     down=null;
   }
 }
@@ -504,13 +504,13 @@ function hitTest(x,y){
       if(d<Math.max(13,10*zoom*0.4)&&d<bd){ bd=d; best={kind:'moon',pl:pl,mo:mo}; }
     }
     var dp=Math.hypot(pl.sx-x,pl.sy-y);
-    var rp=Math.max(15,pl.r*1.35);
+    var rp=Math.max(20,pl.r*1.35);
     if(dp<rp&&dp*0.75<bd){ bd=dp*0.75; best={kind:'planet',pl:pl}; }
     if(pl.hitL&&inBox(pl.hitL,x,y)&&8<bd){ bd=8; best={kind:'planet',pl:pl}; }
   }
   for(i=0;i<stars.length;i++){
     var st=stars[i], ds=Math.hypot(st.sx-x,st.sy-y);
-    if(ds<Math.max(22,(st.rad||24)*SC*1.05)&&ds*1.25<bd){ bd=ds*1.25; best={kind:'star',i:i}; }
+    if(ds<Math.max(30,(st.rad||24)*SC*1.05)&&ds*1.25<bd){ bd=ds*1.25; best={kind:'star',i:i}; }
     if(st.hitL&&inBox(st.hitL,x,y)&&10<bd){ bd=10; best={kind:'star',i:i}; }
   }
   return best;
