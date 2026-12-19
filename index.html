@@ -948,6 +948,7 @@ function drawFrame(){
   ctx.imageSmoothingEnabled=true;
   drawField();
   drawMeteors();
+  drawFooterSeq();
   if(logoReady) drawLogo();
   if(!cine.on||cine.t>=CINE_SETTLE){ drawBodies(); drawComet(); }
   drawBursts();
@@ -1181,7 +1182,7 @@ function resetView(){ follow=null; flight=null; sel=null; focus=-1; tzoom=1; tpa
 /* ---- card ---- */
 var card=document.getElementById('card'), ctitle=document.getElementById('ctitle'),
     csub=document.getElementById('csub'), chipsEl=document.getElementById('chips');
-function hideCard(){ card.classList.remove('on'); document.body.classList.remove('cardopen'); }
+function hideCard(){ card.classList.remove('on'); document.body.classList.remove('cardopen'); mfLift=0; }
 function showCard(title,sub,chips){
   hideHint();
   ctitle.textContent=title; csub.textContent=sub; chipsEl.innerHTML='';
@@ -1197,7 +1198,8 @@ function showCard(title,sub,chips){
 }
 function liftFoot(){
   var h=card.offsetHeight||0;
-  document.documentElement.style.setProperty('--cardlift',Math.max(0,h+6)+'px');
+  mfLift=Math.max(0,h+6);
+  document.documentElement.style.setProperty('--cardlift',mfLift+'px');
   document.body.classList.add('cardopen');
 }
 function showDept(i){
@@ -1492,7 +1494,9 @@ buildWord(); buildLogo(); resize(); mfResize();
 var mfc=document.getElementById('mfc'), mfx=mfc?mfc.getContext('2d'):null,
     mft=document.getElementById('mft'), mfEl=document.getElementById('mfoot'),
     MFW=240, MFH=152,
-    mf={started:false,t:0,textOn:false,parts:null};
+    mf={started:false,t:0,textOn:false,parts:null}, mfLift=0;
+/* footer sequence timeline, seconds after the galaxy intro ends */
+var FS={A:3.2, ORB1:8.4, ESC1:10.8, HIT:12.4, MET0:15.0, METHIT:17.2, RINGS:17.35};
 var _msp=null;
 function mfSpr(){
   if(_msp) return _msp;
@@ -1584,31 +1588,22 @@ function drawMadeFoot(){
   if(!mfc||!mfx||!mf.started) return;
   var t=mf.t, cxm=MFW/2, cym=MFH/2;
   mfx.clearRect(0,0,MFW,MFH);
-  /* two stars fly in from the top corners */
-  if(t<1.15){
-    var p=Math.min(1,t/0.95), e=p;
-    var x1=MFW+34+(cxm-MFW-34)*e, y1=-16+(cym+16)*e;
-    var x2=-34+(cxm+34)*e, y2=-16+(cym+16)*e;
-    mfStar(x1,y1,cxm-x1,cym-y1,'150,205,255');
-    mfStar(x2,y2,cxm-x2,cym-y2,'255,195,130');
+  if(mfEl&&!mfEl.classList.contains('on')) mfEl.classList.add('on');
+  /* the plain-font wordmark stays hidden while the cinematic runs: it is born from the
+     collision at FS.HIT. Only fall back to the font if the particle bake failed. */
+  if(!mf.textReady){
+    mf.textReady=true;
+    if(mft){ mft.style.transition='none'; mft.style.opacity='0'; }
+    /* bake the particle wordmark now, while the stars are still crossing the page, so the
+       collision frame does not pay for it (that bake was a ~100ms hitch on impact) */
+    setTimeout(function(){ try{ mfBuildText(); mfBuild(); }catch(e){} }, 120);
   }
-  /* impact flash */
-  if(t>=0.88&&t<2.1){
-    var fl=(t<0.98?(t-0.88)/0.10:1-(t-0.98)/1.12);
-    if(fl>0.01){
-      var R=18+66*sm(Math.min(1,(t-0.88)/0.55));
-      var g2=mfx.createRadialGradient(cxm,cym,0,cxm,cym,R);
-      g2.addColorStop(0,'rgba(255,255,255,'+(0.92*fl)+')');
-      g2.addColorStop(0.45,'rgba(150,210,255,'+(0.5*fl)+')');
-      g2.addColorStop(1,'rgba(80,150,255,0)');
-      mfx.fillStyle=g2; mfx.beginPath(); mfx.arc(cxm,cym,R,0,6.2831853); mfx.fill();
-    }
-  }
-  /* the wordmark itself, made of the same soft particles (drawn under the rings) */
-  if(t>=1.15){
+  if(mft&&!mft.classList.contains('off')) mft.classList.add('off');
+  /* the wordmark, made of the same soft particles (drawn under the rings) */
+  if(t>=FS.HIT){
     var ts=mfBuildText();
     if(ts&&ts.c){
-      var pa=Math.min(1,(t-1.15)/0.8);
+      var pa=Math.min(1,(t-FS.HIT)/0.8);
       mfx.globalCompositeOperation='lighter';
       mfx.globalAlpha=pa;
       mfx.drawImage(ts.c,0,(1-pa)*6,MFW,MFH);
@@ -1617,9 +1612,9 @@ function drawMadeFoot(){
     }
   }
   /* two crossing particle rings, orbiting for ever */
-  if(t>=0.95){
+  if(t>=FS.RINGS){
     if(!mf.parts) mfBuild();
-    var rin=Math.min(1,(t-0.95)/0.85), spr=mfSpr();
+    var rin=Math.min(1,(t-FS.RINGS)/0.85), spr=mfSpr();
     mfx.globalCompositeOperation='lighter';
     for(var k=0;k<2;k++){
       var tilt=(k? -0.62 : 0.62), ct=Math.cos(tilt), st=Math.sin(tilt);
@@ -1636,11 +1631,128 @@ function drawMadeFoot(){
     }
     mfx.globalAlpha=1; mfx.globalCompositeOperation='source-over';
   }
-  if(!mf.textOn&&t>=1.15){
+  if(!mf.textOn&&t>=FS.HIT+0.6){
     mf.textOn=true;
-    if(mft) mft.classList.add('on');
-    if(mfEl) mfEl.classList.add('on');
+    /* last resort: if the particle bake produced nothing, put the plain-font wordmark back */
+    var _tk=mfBuildText();
+    if(!(_tk&&_tk.c)&&mft){ mft.style.transition='opacity .4s'; mft.style.opacity='1'; }
   }
+}
+
+/* ---- page-wide footer sequence: two stars captured by the black hole, then the footer ---- */
+var _fsS={cool:null,warm:null};
+function fsSpr(which){
+  if(!_fsS[which]) _fsS[which]=mfTint(mfSpr(), which==='warm'?'255,196,132':'150,205,255');
+  return _fsS[which];
+}
+function fsCentre(){ return {x:cx+panX, y:cy+panY}; }
+function fsFoot(){ return {x:W/2, y:H-4-mfLift-MFH/2}; }
+function fsClamp(u){ return u<0?0:(u>1?1:u); }
+function fsPos(k,t){
+  var C=fsCentre(), F=fsFoot(), m=Math.min(W,H);
+  var r1=m*(k?0.325:0.30);
+  var S = k? {x:-16,y:-16} : {x:W+16,y:-16};
+  var dx=S.x-C.x, dy=S.y-C.y;
+  var rS=Math.hypot(dx,dy)||1, thS=Math.atan2(dy,dx);
+  var th0=thS+Math.PI*2*0.9+(k?Math.PI:0);
+  if(t<=FS.A){
+    var u=fsClamp(t/FS.A), ue=Math.pow(u,1.55);
+    var P1={x:C.x+Math.cos(th0)*r1, y:C.y+Math.sin(th0)*r1};
+    var mx=(S.x+P1.x)/2, my=(S.y+P1.y)/2;
+    var vx=P1.x-S.x, vy=P1.y-S.y, vl=Math.hypot(vx,vy)||1;
+    var bend=(k?-1:1)*0.18*vl;
+    var ctrl={x:mx-vy/vl*bend, y:my+vx/vl*bend};
+    return {x:(1-ue)*(1-ue)*S.x+2*(1-ue)*ue*ctrl.x+ue*ue*P1.x,
+            y:(1-ue)*(1-ue)*S.y+2*(1-ue)*ue*ctrl.y+ue*ue*P1.y};
+  }
+  var th1=th0+Math.PI*2*3.6, rDip=26;
+  if(t<=FS.ORB1){
+    var u2=fsClamp((t-FS.A)/(FS.ORB1-FS.A));
+    var th2=th0+(th1-th0)*Math.pow(u2,1.45);
+    var r2=r1-(r1-rDip)*Math.sin(Math.PI*u2);
+    return {x:C.x+Math.cos(th2)*r2, y:C.y+Math.sin(th2)*r2};
+  }
+  var th3=th1+Math.PI*2*0.75, rEsc=Math.max(W,H)*0.62;
+  if(t<=FS.ESC1){
+    var u3=fsClamp((t-FS.ORB1)/(FS.ESC1-FS.ORB1));
+    var r3=r1+(rEsc-r1)*(u3*u3);
+    var th4=th1+(th3-th1)*(1-Math.pow(1-u3,1.6));
+    return {x:C.x+Math.cos(th4)*r3, y:C.y+Math.sin(th4)*r3};
+  }
+  var P0={x:C.x+Math.cos(th3)*rEsc, y:C.y+Math.sin(th3)*rEsc};
+  var u4=fsClamp((t-FS.ESC1)/(FS.HIT-FS.ESC1));
+  var vx=F.x-P0.x, vy=F.y-P0.y, vl=Math.hypot(vx,vy)||1, bend=(k?-1:1)*0.16*vl;
+  var ctrl={x:(P0.x+F.x)/2-vy/vl*bend, y:(P0.y+F.y)/2+vx/vl*bend};
+  var uu=u4*u4*(3-2*u4);
+  return {x:(1-uu)*(1-uu)*P0.x+2*(1-uu)*uu*ctrl.x+uu*uu*F.x,
+          y:(1-uu)*(1-uu)*P0.y+2*(1-uu)*uu*ctrl.y+uu*uu*F.y};
+}
+function fsMeteorPair(t,F){
+  var y=F.y-26;
+  var u=fsClamp((t-FS.MET0)/(FS.METHIT-FS.MET0));
+  var e=u*u*(3-2*u);
+  for(var k=0;k<2;k++){
+    var sx=(k?W+120:-120), sy=y+(k?12:-12);
+    var hx=(1-e)*sx+e*F.x, hy=(1-e)*sy+e*y;
+    var dx=F.x-sx, dy=y-sy, dl=Math.hypot(dx,dy)||1, ux=dx/dl, uy=dy/dl;
+    var len=150, tx=hx-ux*len, ty=hy-uy*len;
+    var g=ctx.createLinearGradient(hx,hy,tx,ty);
+    g.addColorStop(0,'rgba(255,255,255,0.95)');
+    g.addColorStop(0.22,'rgba(214,232,255,0.55)');
+    g.addColorStop(0.62,'rgba(160,196,255,0.18)');
+    g.addColorStop(1,'rgba(150,180,255,0)');
+    ctx.strokeStyle=g; ctx.lineWidth=3.4; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(hx,hy); ctx.lineTo(tx,ty); ctx.stroke();
+    ctx.globalCompositeOperation='lighter';
+    var spr=fsSpr(k?'warm':'cool');
+    ctx.globalAlpha=0.9; ctx.drawImage(spr,hx-11,hy-11,22,22);
+    ctx.globalAlpha=1;
+    ctx.fillStyle='rgba(255,255,255,0.95)';
+    ctx.beginPath(); ctx.arc(hx,hy,2.2,0,6.2831853); ctx.fill();
+    ctx.globalCompositeOperation='source-over';
+  }
+}
+function drawFooterSeq(){
+  if(!mf||!mf.started) return;
+  var t=mf.t;
+  if(t>FS.METHIT+1.0) return;
+  var F=fsFoot();
+  ctx.save();
+  if(t<FS.HIT){
+    for(var k=0;k<2;k++){
+      var spr=fsSpr(k?'warm':'cool'), p=fsPos(k,t);
+      for(var i=16;i>=1;i--){
+        var q=fsPos(k,t-i*0.028), a=1-i/17;
+        var s=1.2+1.7*a;
+        ctx.globalAlpha=0.42*Math.pow(a,1.6);
+        ctx.drawImage(spr,q.x-s*2.2,q.y-s*2.2,s*4.4,s*4.4);
+      }
+      ctx.globalAlpha=1;
+      ctx.drawImage(spr,p.x-10,p.y-10,20,20);
+      ctx.globalCompositeOperation='lighter';
+      ctx.fillStyle='rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.arc(p.x,p.y,1.9,0,6.2831853); ctx.fill();
+      ctx.globalCompositeOperation='source-over';
+    }
+  }
+  if(t>=FS.HIT&&t<FS.HIT+0.9){
+    var fl=1-(t-FS.HIT)/0.9, R=20+120*(1-fl);
+    var g2=ctx.createRadialGradient(F.x,F.y,0,F.x,F.y,R);
+    g2.addColorStop(0,'rgba(255,255,255,'+(0.96*fl).toFixed(3)+')');
+    g2.addColorStop(0.45,'rgba(150,210,255,'+(0.45*fl).toFixed(3)+')');
+    g2.addColorStop(1,'rgba(80,150,255,0)');
+    ctx.fillStyle=g2; ctx.beginPath(); ctx.arc(F.x,F.y,R,0,6.2831853); ctx.fill();
+  }
+  if(t>=FS.MET0&&t<FS.METHIT+0.9) fsMeteorPair(t,F);
+  if(t>=FS.METHIT&&t<FS.METHIT+0.9){
+    var fl2=1-(t-FS.METHIT)/0.9, R2=16+70*(1-fl2);
+    var g3=ctx.createRadialGradient(F.x,F.y-26,0,F.x,F.y-26,R2);
+    g3.addColorStop(0,'rgba(255,255,255,'+(0.85*fl2).toFixed(3)+')');
+    g3.addColorStop(0.5,'rgba(180,220,255,'+(0.4*fl2).toFixed(3)+')');
+    g3.addColorStop(1,'rgba(120,170,255,0)');
+    ctx.fillStyle=g3; ctx.beginPath(); ctx.arc(F.x,F.y-26,R2,0,6.2831853); ctx.fill();
+  }
+  ctx.restore();
 }
 
 requestAnimationFrame(loop);
@@ -1661,6 +1773,7 @@ window.__g={
   bodies:function(){ return planets.length+'p/'+stars.length+'s/'+logoP.length+'lp'; },
   tap:tap, flyStar:flyStar, flyPlanet:flyPlanet, search:search, reset:resetView,
   flyP:function(i){flyPlanet(planets[i]);}, flyM:function(i,m){flyMoon(planets[i],planets[i].moons[m]);},
+  fs:function(t){ if(t!==undefined){ mf.started=true; mf.t=t; drawFrame(); } return mf.t; },
   starAt:function(i){ return [Math.round(stars[i].sx),Math.round(stars[i].sy)]; },
   planetAt:function(i){ return [Math.round(planets[i].sx),Math.round(planets[i].sy)]; }
 };
