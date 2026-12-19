@@ -409,7 +409,7 @@ function drawLogo(){
       z2=Y*spit+z1*cpit;
       sx=ox+x1*SC-sz/2; sy=oy+y2*SC-sz/2;
       if(sx<-lim||sy<-lim||sx>W+lim||sy>H+lim) continue;
-      al=p.a*Math.min(1,intro*2.2)*la*(0.66+0.34*((z2/LOGO_R)+1)*0.5);
+      al=p.a*Math.min(1,intro*2.2)*la*(0.66+0.34*((z2/LOGO_R)+1)*0.5)*(k===0?0.78:1);
       drawTile(sx,sy,sz,p.c,al);
     }
   }
