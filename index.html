@@ -1523,6 +1523,7 @@ function mfStar(x,y,dx,dy,rgb){
 function drawMadeFoot(){
   if(!mfc||!mfx||!mf.started) return;
   var t=mf.t, cxm=MFW/2, cym=MFH/2;
+  if(mfEl&&!mfEl.classList.contains('on')) mfEl.classList.add('on');
   mfx.clearRect(0,0,MFW,MFH);
   /* two stars fly in from the top corners */
   if(t<1.15){
