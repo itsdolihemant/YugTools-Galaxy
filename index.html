@@ -77,12 +77,13 @@ body{position:fixed;inset:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe 
 'use strict';
 var BASE='https://itsdolihemant.github.io/YugTools';
 var DEPTS=[
- {n:'YugLife OS Pro',c:'#8f9bff',big:1,t:[
-   {n:'Finance',u:'/yuglifeos/'},{n:'WorkTime',u:'/yuglifeos/'},{n:'Vault',u:'/yuglifeos/'},
-   {n:'Notes',u:'/yuglifeos/'},{n:'Tasks',u:'/yuglifeos/'},{n:'Calendar',u:'/yuglifeos/'},
-   {n:'Khata',u:'/yuglifeos/'},{n:'Diary',u:'/yuglifeos/'},{n:'Calculator',u:'/yuglifeos/'},
-   {n:'YugMind',u:'/yuglifeos/'}]},
+ {n:'YugLife OS Pro',c:'#ff6ec7',big:1,t:[
+   {n:'Finance',u:'https://itsdolihemant.github.io/YugLifeOS-Pro/'},{n:'WorkTime',u:'https://itsdolihemant.github.io/YugLifeOS-Pro/'},{n:'Vault',u:'https://itsdolihemant.github.io/YugLifeOS-Pro/'},
+   {n:'Notes',u:'https://itsdolihemant.github.io/YugLifeOS-Pro/'},{n:'Tasks',u:'https://itsdolihemant.github.io/YugLifeOS-Pro/'},{n:'Calendar',u:'https://itsdolihemant.github.io/YugLifeOS-Pro/'},
+   {n:'Khata',u:'https://itsdolihemant.github.io/YugLifeOS-Pro/'},{n:'Diary',u:'https://itsdolihemant.github.io/YugLifeOS-Pro/'},{n:'Calculator',u:'https://itsdolihemant.github.io/YugLifeOS-Pro/'},
+   {n:'YugMind',u:'https://itsdolihemant.github.io/YugLifeOS-Pro/'}]},
  {n:'AI & Apps',c:'#7aa6ff',t:[
+   {n:'YugLife OS',u:'https://itsdolihemant.github.io/YugLifeOS/'},
    {n:'YugMind AI',u:'/yuglife-os/'},
    {n:'Yug Video Editor Pro',u:'/yug-video-editor/'}]},
  {n:'PDF',c:'#ff8080',t:[
@@ -138,7 +139,7 @@ for(var i=0;i<DEPTS.length;i++){
   var st={i:i,ang:ang,orb:orb,dly:0,spin:0.55/Math.pow(orb/STAR_R,1.4),x:0,y:0,sx:0,sy:0,r:0,col:d.c};
   stars.push(st);
   var np=150+16*d.t.length, RAD=32+0.065*np;
-  if(d.big) RAD*=1.4;
+  if(d.big) RAD*=1.72;
   st.rad=RAD;
   for(var k=0;k<np;k++){
     var arm=k%2, rr, a;
@@ -496,7 +497,14 @@ function drawBodies(){
       var sp=starP[k];
       if(sp.st!==st.i) continue;
       var q=projectG(st.wx+sp.lx,st.wy+sp.y,st.wz+sp.lz);
+      var zb=1+Math.min(1.60,Math.max(0,(SC-1.1)*0.62));
       var sz=Math.max(1.5,sp.s*SC*(1+q.d*0.00022));
+      if(zb>1.02){
+        var bw2=sz*zb;
+        ctx.globalAlpha=Math.min(1,sp.a*fog*0.66); ctx.fillStyle=sp.c;
+        ctx.fillRect(q.x-bw2/2,q.y-bw2/2,bw2,bw2);
+        ctx.globalAlpha=1;
+      }
       if(q.x<-30||q.y<-30||q.x>W+30||q.y>H+30) continue;
       drawTileLOD(q.x-sz/2,q.y-sz/2,sz,sp.c,sp.a*fog,null);
     }
@@ -506,7 +514,7 @@ function drawBodies(){
       var pp=projectG(pl.wx,pl.wy,pl.wz);
       pl.sx=pp.x; pl.sy=pp.y; pl.r=Math.max(9,7*SC);
       var pfog=fogOf(pp.d);
-      var prad=Math.max(2.2,8.8*SC*(pl.big?1.9:1));
+      var prad=Math.max(2.2,8.8*SC*(pl.big?2.15:1));
       if(pp.x>-90&&pp.y>-90&&pp.x<W+90&&pp.y<H+90){
         ctx.globalAlpha=pfog;
         drawSphere(pp.x,pp.y,prad,pl.rgb,pfog);
@@ -690,7 +698,7 @@ function showDept(i){
 }
 function showTool(pl){
   var d=DEPTS[pl.d], t=d.t[pl.t], chips=[];
-  chips.push({label:'Open '+t.n, sel:true, go:function(){ openTool(t.u); }});
+  chips.push({label:'Open '+t.n, sel:true, go:function(){ openTool(t.u,t.n); }});
   for(var m=0;m<pl.moons.length;m++){
     (function(mo){ chips.push({label:mo.name, go:function(){ flyMoon(pl,mo); }}); })(pl.moons[m]);
   }
@@ -704,10 +712,10 @@ function toast(msg){
   toastEl.textContent=msg; toastEl.classList.add('on');
   clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.classList.remove('on'); },1400);
 }
-function openTool(u){
-  var url=BASE+u, w=null;
+function openTool(u,name){
+  var url=/^https?:/.test(u)?u:(BASE+u), w=null;
   try{ w=window.open(url,'_blank'); }catch(e){}
-  toast('Opening '+u.replace(/\//g,'').replace(/-/g,' '));
+  toast('Opening '+(name||u.replace(/^https?:\/\/[^\/]+/,'').replace(/\//g,' ').replace(/-/g,' ')));
   if(w){ try{ w.opener=null; }catch(e){} return; }
   location.href=url;
 }
@@ -787,7 +795,7 @@ function tap(x,y){
   if(h.kind==='star') flyStar(h.i);
   else if(h.kind==='planet'){
     flyPlanet(h.pl);
-    if(!h.peek && zoom>=2.2) openTool(DEPTS[h.pl.d].t[h.pl.t].u);
+    if(!h.peek && zoom>=2.2) openTool(DEPTS[h.pl.d].t[h.pl.t].u,DEPTS[h.pl.d].t[h.pl.t].n);
   }
   else flyMoon(h.pl,h.mo);
 }
