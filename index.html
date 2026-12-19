@@ -45,12 +45,14 @@ body{position:fixed;inset:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe 
 #hint{left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);text-align:center;font-size:11.5px;color:#5c6a80;letter-spacing:.3px;transition:opacity .8s;pointer-events:none}
 #hint.off{opacity:0}
 #tag{left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 56px);text-align:center;font-size:11px;letter-spacing:2.6px;color:#98a3b6;pointer-events:none;text-shadow:0 0 8px #000,0 0 14px #000,0 0 22px #000}
+#clock{left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 74px);text-align:center;font-size:10.5px;letter-spacing:1.1px;color:#6f7c93;pointer-events:none;text-shadow:0 0 8px #000,0 0 14px #000;font-variant-numeric:tabular-nums}
 #tag:before{content:"";position:absolute;left:50%;top:-30px;width:min(340px,88vw);height:72px;transform:translateX(-50%);z-index:-1;pointer-events:none;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.94) 0%,rgba(0,0,0,.86) 38%,rgba(0,0,0,.45) 66%,rgba(0,0,0,0) 100%)}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div id="tag" class="hud">YUGTOOLS GALAXY</div>
+<div id="clock" class="hud"></div>
 <div id="top" class="hud">
   <div id="searchWrap">
     <svg id="si" viewBox="0 0 24 24" fill="none" stroke="#8b96a8" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
@@ -235,7 +237,7 @@ for(var di=0;di<planets.length;di++){
 /* ---- logo pixels ---- */
 var logoP=[], logoReady=false, CELL=0;
 function buildLogo(){
-  var N=64, im=new Image();
+  var N=88, im=new Image();
   im.onload=function(){
     var oc=document.createElement('canvas'); oc.width=N; oc.height=N;
     var o=oc.getContext('2d',{willReadFrequently:true}); o.drawImage(im,0,0,N,N);
@@ -400,26 +402,106 @@ function drawCubeBall(px,py,rad,col,alpha){
   }
 }
 
+var pSphCache={};
+function particleSprite(col,px){
+  var key=col[0]+','+col[1]+','+col[2]+','+px, got=pSphCache[key];
+  if(got) return got;
+  var c2=document.createElement('canvas'); c2.width=px; c2.height=px;
+  var g2=c2.getContext('2d');
+  var rr=px*0.5, dot=px>=150?2:(px>=60?1.5:1.0);
+  var dens=dot>=2?0.075:(dot>=1.5?0.130:0.300);
+  var N=Math.round(px*px*dens);
+  var rs=(function(seed){ var s=seed>>>0; return function(){ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; })(col[0]*7919+col[1]*104729+col[2]*1299709+px);
+  var bg=g2.createRadialGradient(rr*0.82,rr*0.78,rr*0.05,rr,rr,rr);
+  bg.addColorStop(0,'rgba('+col[0]+','+col[1]+','+col[2]+',0.30)');
+  bg.addColorStop(0.62,'rgba('+col[0]+','+col[1]+','+col[2]+',0.16)');
+  bg.addColorStop(1,'rgba('+col[0]+','+col[1]+','+col[2]+',0)');
+  g2.fillStyle=bg; g2.beginPath(); g2.arc(rr,rr,rr,0,Math.PI*2); g2.fill();
+  g2.globalCompositeOperation='lighter';
+  for(var k=0;k<N;k++){
+    var u=rs()*2-1, v=rs()*2-1, d2=u*u+v*v;
+    if(d2>1){ k--; continue; }
+    var z=Math.sqrt(1-d2);
+    var lam=-0.40*u-0.52*v+0.75*z; if(lam<0) lam=0;
+    var kk=(0.10+1.00*lam)*(0.55+0.45*z);
+    var j=0.72+0.56*rs();
+    var r=Math.min(255,col[0]*kk*j)|0, gg=Math.min(255,col[1]*kk*j)|0, b=Math.min(255,col[2]*kk*j)|0;
+    g2.fillStyle='rgb('+r+','+gg+','+b+')';
+    var X=rr+u*rr, Y=rr+v*rr;
+    g2.fillRect(X-dot*0.5,Y-dot*0.5,dot,dot);
+  }
+  g2.globalCompositeOperation='source-over';
+  pSphCache[key]=c2; return c2;
+}
 function drawPlanetBall(px,py,rad,col,alpha){
-  if(rad<4) return;
-  var n=Math.max(8,Math.min(34,Math.round(rad*2/11.5)));
-  var sub=rad*2/n, si=(px*3+py*7)|0, x0=px-rad, y0=py-rad;
-  var jlo=Math.max(0,Math.floor(-y0/sub)), jhi=Math.min(n-1,Math.ceil((H-y0)/sub));
-  var ilo=Math.max(0,Math.floor(-x0/sub)), ihi=Math.min(n-1,Math.ceil((W-x0)/sub));
-  for(var j=jlo;j<=jhi;j++){
-    var v=(j+0.5)/n*2-1;
-    for(var i=ilo;i<=ihi;i++){
-      var u=(i+0.5)/n*2-1, d2=u*u+v*v;
-      if(d2>1) continue;
-      var z=Math.sqrt(1-d2);
-      var lam=-0.42*u-0.52*v+0.74*z; if(lam<0) lam=0;
-      var kk=(0.16+0.98*lam)*(0.62+0.38*z);
-      var f=0.90+0.20*h2(i,j,si); if(f>1) f=1;
-      var r=(col[0]*kk*f)|0, g=(col[1]*kk*f)|0, b=(col[2]*kk*f)|0;
-      drawBlock(x0+i*sub,y0+j*sub,sub,'rgb('+(r>255?255:r)+','+(g>255?255:g)+','+(b>255?255:b)+')',alpha);
-    }
+  if(rad<2.2){ ctx.globalAlpha=alpha; ctx.fillStyle=rgb(col); ctx.fillRect(px-rad,py-rad,rad*2,rad*2); ctx.globalAlpha=1; return; }
+  var want=Math.max(12,Math.min(256,Math.round(rad*2)));
+  var bkt=16; var BK=[16,24,40,64,96,144,200,256];
+  for(var bi=0;bi<BK.length;bi++){ if(BK[bi]>=want){ bkt=BK[bi]; break; } bkt=256; }
+  var spr=particleSprite(col,bkt);
+  ctx.globalAlpha=alpha;
+  ctx.imageSmoothingEnabled=!(bkt>=200&&want>170);
+  ctx.drawImage(spr,px-rad,py-rad,rad*2,rad*2);
+  ctx.imageSmoothingEnabled=true;
+  ctx.globalAlpha=1;
+}
+
+/* ---- shooting stars (background) ---- */
+var MET=[], mnext=1.4;
+function spawnMeteor(){
+  var e=Math.floor(Math.random()*7), sx, sy, a;
+  if(e===0){ sx=Math.random()*W; sy=-30; a=(58+Math.random()*64)*Math.PI/180; }
+  else if(e===1){ sx=-30; sy=Math.random()*H*0.55; a=(-26+Math.random()*52)*Math.PI/180; }
+  else if(e===2){ sx=W+30; sy=Math.random()*H*0.55; a=(152+Math.random()*52)*Math.PI/180; }
+  else if(e===3){ sx=-30; sy=Math.random()*H*0.22; a=(24+Math.random()*26)*Math.PI/180; }
+  else if(e===4){ sx=W+30; sy=Math.random()*H*0.22; a=(130+Math.random()*26)*Math.PI/180; }
+  else if(e===5){ sx=-30; sy=H*0.72+Math.random()*H*0.28; a=(-58+Math.random()*34)*Math.PI/180; }
+  else { sx=W+30; sy=H*0.72+Math.random()*H*0.28; a=(180+58-Math.random()*34)*Math.PI/180; }
+  var sp=170+Math.random()*260;
+  MET.push({x:sx,y:sy,dx:Math.cos(a),dy:Math.sin(a),sp:sp,
+    len:95+Math.random()*115, life:0, max:3.0+Math.random()*1.6,
+    w:1.1+Math.random()*1.0});
+}
+function updateMeteors(dt){
+  mnext-=dt;
+  if(mnext<=0){ spawnMeteor(); if(Math.random()<0.35) spawnMeteor(); mnext=2.2+Math.random()*4.0; }
+  for(var i=MET.length-1;i>=0;i--){
+    var m=MET[i]; m.life+=dt;
+    m.x+=m.dx*m.sp*dt; m.y+=m.dy*m.sp*dt;
+    if(m.life>m.max||m.x<-260||m.x>W+260||m.y<-260||m.y>H+260) MET.splice(i,1);
   }
 }
+function drawMeteors(){
+  for(var i=0;i<MET.length;i++){
+    var m=MET[i];
+    var fade=Math.min(1,m.life/0.35)*Math.max(0,1-(m.life/m.max));
+    var tx=m.x-m.dx*m.len, ty=m.y-m.dy*m.len;
+    var g=ctx.createLinearGradient(m.x,m.y,tx,ty);
+    g.addColorStop(0,'rgba(240,248,255,'+(0.96*fade).toFixed(3)+')');
+    g.addColorStop(0.28,'rgba(206,226,255,'+(0.50*fade).toFixed(3)+')');
+    g.addColorStop(0.70,'rgba(168,196,255,'+(0.16*fade).toFixed(3)+')');
+    g.addColorStop(1,'rgba(150,180,255,0)');
+    ctx.strokeStyle=g; ctx.lineWidth=m.w; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(m.x,m.y); ctx.lineTo(tx,ty); ctx.stroke();
+    ctx.globalAlpha=0.18*fade; ctx.strokeStyle='#dbe9ff'; ctx.lineWidth=m.w*2.4;
+    ctx.beginPath(); ctx.moveTo(m.x,m.y); ctx.lineTo(m.x-m.dx*m.len*0.30,m.y-m.dy*m.len*0.30); ctx.stroke();
+    ctx.globalAlpha=0.95*fade; ctx.fillStyle='#ffffff';
+    ctx.beginPath(); ctx.arc(m.x,m.y,m.w*0.95,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=1;
+  }
+}
+
+/* ---- IST clock next to the title ---- */
+(function(){
+  var el=document.getElementById('clock'); if(!el) return;
+  var df=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+  var tf=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+  function up(){
+    var d=new Date();
+    el.textContent=df.format(d).replace(/,/g,'')+'  ·  '+tf.format(d).toUpperCase().replace(/\s+/g,' ')+' IST';
+  }
+  up(); setInterval(up,1000);
+})();
 
 /* ---- camera ---- */
 var SC=0.3, pt=0;
@@ -486,6 +568,7 @@ function drawFrame(){
   ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
   ctx.imageSmoothingEnabled=true;
   drawField();
+  drawMeteors();
   if(logoReady) drawLogo();
   drawBodies();
   drawLabels();
@@ -563,13 +646,7 @@ function drawBodies(){
     var pfog=fogOf(pp.d);
     var prad=Math.max(7.2,9.5*SC*(pl.psz||1))*dsc;
     if(pp.x>-90&&pp.y>-90&&pp.x<W+90&&pp.y<H+90){
-      if(prad>=18){
-        var bf=Math.max(0,Math.min(1,(prad-18)/8));
-        if(bf<1) drawSphere(pp.x,pp.y,prad,pl.rgb,pfog*(1-bf));
-        drawPlanetBall(pp.x,pp.y,prad,pl.rgb,pfog*bf);
-      } else {
-        drawSphere(pp.x,pp.y,prad,pl.rgb,pfog);
-      }
+      drawPlanetBall(pp.x,pp.y,prad,pl.rgb,pfog);
       if(pl.big&&SC>0.5){
         var rr=pl.mrad*SC;
         ctx.globalAlpha=0.30*pfog; ctx.strokeStyle=pl.rgb; ctx.lineWidth=Math.max(0.6,0.9*Math.min(2,SC));
@@ -583,7 +660,7 @@ function drawBodies(){
       mo.sx=mp.x; mo.sy=mp.y;
       var ms=Math.max(2.2,3.0*SC);
       if(mp.x<-30||mp.y<-30||mp.x>W+30||mp.y>H+30) continue;
-      drawSphere(mp.x,mp.y,ms,pl.rgb,fogOf(mp.d));
+      drawPlanetBall(mp.x,mp.y,ms,pl.rgb,fogOf(mp.d));
     }
   }
 }
@@ -948,6 +1025,7 @@ function tick(dt){
     panY+=(tpanY-panY)*Math.min(1,dt*6.5);
   }
   updateWorld();
+  updateMeteors(dt);
 }
 var resSteps=[1,0.8,0.66,0.55], resHold=0, resGood=0, frameAvg=16;
 function adaptRes(ms){
