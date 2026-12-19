@@ -74,9 +74,9 @@ body.cine .hud{opacity:0!important;pointer-events:none!important;transition:opac
   background:rgba(255,255,255,.03);color:#cfdcf2;font-size:15px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #drawer .dw{padding:18px 20px 0;font-size:12.5px;color:#6f7d92;line-height:1.5}
 /* ---- Made by YugTools ---- */
-#mfoot{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 34px);
-  width:240px;height:130px;z-index:36;pointer-events:none;opacity:0;transition:opacity .5s,bottom .28s cubic-bezier(.22,.7,.3,1)}
-body.cardopen #mfoot{bottom:calc(env(safe-area-inset-bottom,0px) + 34px + var(--cardlift,0px))}
+#mfoot{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 4px);
+  width:240px;height:152px;z-index:36;pointer-events:none;opacity:0;transition:opacity .5s,bottom .28s cubic-bezier(.22,.7,.3,1)}
+body.cardopen #mfoot{bottom:calc(env(safe-area-inset-bottom,0px) + 4px + var(--cardlift,0px))}
 #mfoot.on{opacity:1}
 #mfc{position:absolute;inset:0;width:100%;height:100%;display:block}
 #mft{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;
@@ -84,6 +84,7 @@ body.cardopen #mfoot{bottom:calc(env(safe-area-inset-bottom,0px) + 34px + var(--
   text-transform:uppercase;color:#f2f6ff;text-shadow:0 0 10px #000,0 0 18px #000,0 0 26px #000;
   opacity:0;transition:opacity .8s}
 #mft.on{opacity:1}
+#mft.off{opacity:0}
 </style>
 </head>
 <body>
@@ -1196,7 +1197,7 @@ function showCard(title,sub,chips){
 }
 function liftFoot(){
   var h=card.offsetHeight||0;
-  document.documentElement.style.setProperty('--cardlift',Math.max(0,h-24)+'px');
+  document.documentElement.style.setProperty('--cardlift',Math.max(0,h+6)+'px');
   document.body.classList.add('cardopen');
 }
 function showDept(i){
@@ -1490,7 +1491,7 @@ buildWord(); buildLogo(); resize(); mfResize();
 /* ================= Made by YugTools footer ================= */
 var mfc=document.getElementById('mfc'), mfx=mfc?mfc.getContext('2d'):null,
     mft=document.getElementById('mft'), mfEl=document.getElementById('mfoot'),
-    MFW=240, MFH=130,
+    MFW=240, MFH=152,
     mf={started:false,t:0,textOn:false,parts:null};
 var _msp=null;
 function mfSpr(){
@@ -1501,6 +1502,58 @@ function mfSpr(){
   rg.addColorStop(0.38,'rgba(165,205,255,0.50)');
   rg.addColorStop(1,'rgba(120,170,255,0)');
   g.fillStyle=rg; g.fillRect(0,0,24,24); _msp=c; return c;
+}
+var _mftSpr=null,_mfDot=null;
+function mfTint(spr,rgb){
+  var c=document.createElement('canvas'); c.width=spr.width; c.height=spr.height;
+  var x=c.getContext('2d'); x.drawImage(spr,0,0);
+  x.globalCompositeOperation='source-in'; x.fillStyle='rgb('+rgb+')'; x.fillRect(0,0,c.width,c.height);
+  return c;
+}
+function mfDotSpr(){
+  if(_mfDot) return _mfDot;
+  var c=document.createElement('canvas'); c.width=c.height=16;
+  var g=c.getContext('2d'), rg=g.createRadialGradient(8,8,0,8,8,8);
+  rg.addColorStop(0,'rgba(255,255,255,1)');
+  rg.addColorStop(0.42,'rgba(255,255,255,0.82)');
+  rg.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=rg; g.fillRect(0,0,16,16); _mfDot=c; return c;
+}
+function mfBuildText(){
+  if(_mftSpr) return _mftSpr;
+  try{
+    var W=Math.round(MFW*DPR), H=Math.round(MFH*DPR);
+    var off=document.createElement('canvas'); off.width=W; off.height=H;
+    var o=off.getContext('2d');
+    o.setTransform(DPR,0,0,DPR,0,0);
+    o.fillStyle='#fff'; o.textAlign='center'; o.textBaseline='middle';
+    o.font='600 12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+    if('letterSpacing' in o) o.letterSpacing='2.6px';
+    o.fillText('MADE BY YUGTOOLS', MFW/2, MFH/2);
+    var img=o.getImageData(0,0,W,H).data;
+    var c=document.createElement('canvas'); c.width=W; c.height=H;
+    var x=c.getContext('2d'); x.setTransform(DPR,0,0,DPR,0,0);
+    x.globalCompositeOperation='lighter';
+    var warm=mfTint(mfSpr(),'255,224,172'), cool=mfTint(mfSpr(),'186,216,255'), dot=mfDotSpr();
+    var step=Math.max(2,Math.round(0.95*DPR)), count=0;
+    for(var yy=0;yy<H;yy+=step){
+      for(var xx=0;xx<W;xx+=step){
+        var a=img[(yy*W+xx)*4+3];
+        if(a<80) continue;
+        var px=xx/DPR+(Math.random()-0.5)*0.45, py=yy/DPR+(Math.random()-0.5)*0.45;
+        var sz=0.8+Math.random()*0.35;
+        var sp=(xx/W<0.5)?warm:cool;
+        x.globalAlpha=(0.30+Math.random()*0.18)*(a/255);
+        x.drawImage(sp,px-sz*2.6,py-sz*2.6,sz*5.2,sz*5.2);
+        x.globalAlpha=(0.55+Math.random()*0.35)*(a/255);
+        x.drawImage(dot,px-sz*0.95,py-sz*0.95,sz*1.9,sz*1.9);
+        count++;
+      }
+    }
+    x.globalAlpha=1; x.globalCompositeOperation='source-over';
+    _mftSpr={c:c,n:count};
+    return _mftSpr;
+  }catch(e){ _mftSpr=false; return false; }
 }
 function mfResize(){
   if(!mfc) return;
@@ -1551,6 +1604,18 @@ function drawMadeFoot(){
       mfx.fillStyle=g2; mfx.beginPath(); mfx.arc(cxm,cym,R,0,6.2831853); mfx.fill();
     }
   }
+  /* the wordmark itself, made of the same soft particles (drawn under the rings) */
+  if(t>=1.15){
+    var ts=mfBuildText();
+    if(ts&&ts.c){
+      var pa=Math.min(1,(t-1.15)/0.8);
+      mfx.globalCompositeOperation='lighter';
+      mfx.globalAlpha=pa;
+      mfx.drawImage(ts.c,0,(1-pa)*6,MFW,MFH);
+      mfx.globalAlpha=1; mfx.globalCompositeOperation='source-over';
+      if(mft&&!mft.classList.contains('off')) mft.classList.add('off');
+    }
+  }
   /* two crossing particle rings, orbiting for ever */
   if(t>=0.95){
     if(!mf.parts) mfBuild();
@@ -1562,10 +1627,10 @@ function drawMadeFoot(){
         var pt=mf.parts[i];
         if(k===0 ? (i>=100) : (i<100)) continue;
         var ang=pt.a + t*0.55*pt.s*2.0;
-        var ex=Math.cos(ang)*70*pt.r, ey=Math.sin(ang)*30*pt.r;
+        var ex=Math.cos(ang)*64*pt.r, ey=Math.sin(ang)*27*pt.r;
         var X=cxm + ex*ct - ey*st, Y=cym + ex*st + ey*ct;
         var sz=1.15*pt.z*rin;
-        mfx.globalAlpha=Math.min(1,0.75*rin)*(0.55+0.45*Math.abs(Math.sin(ang)));
+        mfx.globalAlpha=Math.min(1,0.95*rin)*(0.55+0.45*Math.abs(Math.sin(ang)));
         mfx.drawImage(spr,X-sz*2.4,Y-sz*2.4,sz*4.8,sz*4.8);
       }
     }
