@@ -14,20 +14,20 @@ body{position:fixed;inset:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe 
 .hud{position:absolute;z-index:10}
 #top{top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 10px) calc(env(safe-area-inset-right,0px) + 10px) 0 calc(env(safe-area-inset-left,0px) + 10px);display:flex;gap:8px;align-items:flex-start;pointer-events:none}
 #searchWrap{flex:1;max-width:330px;position:relative;pointer-events:auto}
-#q{width:100%;height:38px;border-radius:19px;border:1px solid #1b2230;background:rgba(8,10,16,.88);color:#fff;padding:0 14px 0 34px;font-size:14px;outline:none;font-family:inherit;letter-spacing:.2px}
+#q{width:100%;height:38px;border-radius:19px;border:1px solid #232c3c;background:rgba(7,9,14,.95);box-shadow:0 4px 18px rgba(0,0,0,.62),0 0 0 1px rgba(0,0,0,.5);color:#fff;padding:0 14px 0 34px;font-size:14px;outline:none;font-family:inherit;letter-spacing:.2px}
 #q::placeholder{color:#66718a}
 #q:focus{border-color:#2f3d56}
 #si{position:absolute;left:12px;top:11px;width:16px;height:16px;opacity:.55;pointer-events:none}
-#results{position:absolute;top:44px;left:0;right:0;background:rgba(8,10,16,.96);border:1px solid #1b2230;border-radius:14px;overflow:hidden;display:none;max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#results{position:absolute;top:44px;left:0;right:0;background:rgba(7,9,14,.985);box-shadow:0 10px 28px rgba(0,0,0,.7);border:1px solid #1b2230;border-radius:14px;overflow:hidden;display:none;max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #results.on{display:block}
 .ri{padding:10px 13px;font-size:13.5px;border-bottom:1px solid #131926;display:flex;justify-content:space-between;gap:10px;align-items:center}
 .ri:last-child{border-bottom:0}
 .ri b{font-weight:600}
 .ri span{font-size:11px;color:#6f7b92;white-space:nowrap}
 .ri:active{background:#121a28}
-#fs{width:38px;height:38px;border-radius:12px;border:1px solid #1b2230;background:rgba(8,10,16,.88);color:#cfd8e6;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;pointer-events:auto;flex:0 0 auto}
+#fs{width:38px;height:38px;border-radius:12px;border:1px solid #232c3c;background:rgba(7,9,14,.95);box-shadow:0 4px 18px rgba(0,0,0,.62);color:#cfd8e6;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;pointer-events:auto;flex:0 0 auto}
 #zoom{right:calc(env(safe-area-inset-right,0px) + 10px);bottom:calc(env(safe-area-inset-bottom,0px) + 96px);display:flex;flex-direction:column;gap:8px}
-.zb{width:40px;height:40px;border-radius:12px;border:1px solid #1b2230;background:rgba(8,10,16,.88);color:#cfd8e6;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
+.zb{width:40px;height:40px;border-radius:12px;border:1px solid #232c3c;background:rgba(7,9,14,.95);box-shadow:0 4px 18px rgba(0,0,0,.62);color:#cfd8e6;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
 .zb:active,.ri:active{background:#16202f}
 #card{left:0;right:0;bottom:0;padding:14px calc(env(safe-area-inset-right,0px) + 14px) calc(env(safe-area-inset-bottom,0px) + 14px) calc(env(safe-area-inset-left,0px) + 14px);background:linear-gradient(180deg,rgba(6,8,13,0) 0%,rgba(6,8,13,.94) 22%,#06080d 100%);transform:translateY(115%);transition:transform .3s cubic-bezier(.22,.7,.3,1)}
 #card.on{transform:none}
@@ -42,7 +42,8 @@ body{position:fixed;inset:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe 
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 #hint{left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);text-align:center;font-size:11.5px;color:#5c6a80;letter-spacing:.3px;transition:opacity .8s;pointer-events:none}
 #hint.off{opacity:0}
-#tag{left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 58px);text-align:center;font-size:11px;letter-spacing:2.6px;color:#3f4a5e;pointer-events:none}
+#tag{left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 56px);text-align:center;font-size:11px;letter-spacing:2.6px;color:#98a3b6;pointer-events:none;text-shadow:0 0 8px #000,0 0 14px #000,0 0 22px #000}
+#tag:before{content:"";position:absolute;left:50%;top:-30px;width:min(340px,88vw);height:72px;transform:translateX(-50%);z-index:-1;pointer-events:none;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.94) 0%,rgba(0,0,0,.86) 38%,rgba(0,0,0,.45) 66%,rgba(0,0,0,0) 100%)}
 </style>
 </head>
 <body>
@@ -124,7 +125,7 @@ for(var i=0;i<DEPTS.length;i++){
   var orb=STAR_R*(0.86+0.14*((i%4)/3));
   var st={i:i,ang:ang,orb:orb,dly:0,spin:0.55/Math.pow(orb/STAR_R,1.4),x:0,y:0,sx:0,sy:0,r:0,col:d.c};
   stars.push(st);
-  var np=140+16*d.t.length, RAD=24+0.05*np;
+  var np=150+16*d.t.length, RAD=32+0.065*np;
   st.rad=RAD;
   for(var k=0;k<np;k++){
     var arm=k%2, rr, a;
@@ -138,7 +139,7 @@ for(var i=0;i<DEPTS.length;i++){
     var t=rnd();
     var inner=Math.max(0,1-rr/(RAD*0.7));
     var col=mix(base,[255,255,255],0.10+0.45*t+0.3*inner);
-    starP.push({st:i,lx:lx,lz:lz,y:(rnd()-0.5)*6,s:2.6+3.4*t+1.4*inner,c:rgb(col),a:0.62+0.38*rnd()});
+    starP.push({st:i,lx:lx,lz:lz,y:(rnd()-0.5)*6,s:3.0+3.8*t+1.6*inner,c:rgb(col),a:0.62+0.38*rnd()});
   }
   for(var k2=0;k2<22;k2++){
     var rr2=(RAD*0.35)*Math.sqrt(rnd()), a2=rnd()*Math.PI*2;
@@ -168,6 +169,63 @@ for(var i=0;i<DEPTS.length;i++){
   var span=Math.max(1,mx-mn);
   for(i=0;i<stars.length;i++){ stars[i].dly=((stars[i].orb-mn)/span)*0.62; }
 })();
+/* ---- galaxy star field (background population) ---- */
+var FIELD=[], FN=26000, GAL_R=1500, fspin=0;
+var FCOL=[[255,255,255],[226,236,255],[198,216,255],[255,243,228],[255,226,206],[214,219,255]];
+var FAL=[0.44,0.68,0.95];
+var FBK=null;
+function frnd(seed){ var s=seed>>>0; return function(){ s=(s+0x6D2B79F5)>>>0; var t=s; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }; }
+function buildField(n){
+  n=n||FN; FN=n;
+  var r=frnd(20251219), TWO=Math.PI*2, arms=4;
+  FIELD.length=0;
+  for(var i=0;i<n;i++){
+    var k=r(), rad, th;
+    var ai, core=false;
+    if(k<0.26){ rad=GAL_R*0.26*Math.pow(r(),1.9); th=r()*TWO; core=true; ai=(r()<0.35?2:(r()<0.6?1:0)); }
+    else if(k<0.88){
+      rad=GAL_R*(0.06+0.94*Math.pow(r(),0.80));
+      var arm=Math.floor(r()*arms);
+      th=arm*(TWO/arms)+2.60*Math.log(1+rad/140)+(r()-0.5)*(0.06+0.40*(rad/GAL_R));
+      ai=(r()<0.30?2:(r()<0.6?1:0));
+    } else { rad=GAL_R*Math.pow(r(),0.65); th=r()*TWO; ai=0; }
+    FIELD.push({x0:Math.cos(th)*rad, z0:Math.sin(th)*rad, rad:rad,
+      ci:Math.floor(r()*FCOL.length), ai:ai, g:(rad>GAL_R*0.55?1:0)});
+  }
+  FBK=[];
+  for(var c=0;c<FCOL.length;c++){ var ca=[]; for(var a=0;a<FAL.length;a++) ca.push([[],[]]); FBK.push(ca); }
+}
+buildField(FN);
+function drawField(){
+  if(!FIELD.length||!FBK) return;
+  var ca=Math.cos(fspin), sa=Math.sin(fspin);
+  var sc=SC, gs=(zoom>2.2?2:1);
+  var f0=Math.max(0,Math.min(1,(intro-0.02)/0.55));
+  var f1=Math.max(0,Math.min(1,(intro-0.40)/0.62));
+  if(f0<=0&&f1<=0) return;
+  var c,a,g,i;
+  for(c=0;c<FCOL.length;c++)for(a=0;a<FAL.length;a++){ FBK[c][a][0].length=0; FBK[c][a][1].length=0; }
+  var W2=W+40,H2=H+40;
+  for(i=0;i<FIELD.length;i++){
+    var f=FIELD[i];
+    var fade=f.g?f1:f0; if(fade<=0) continue;
+    var x=f.x0*ca-f.z0*sa, z=f.x0*sa+f.z0*ca;
+    var par=1+Math.max(-1,Math.min(1,z/700))*0.20;
+    var sx=cx+panX*par+x*sc; if(sx<-24||sx>W2) continue;
+    var sy=cy+panY*par-z*SIN*sc; if(sy<-24||sy>H2) continue;
+    FBK[f.ci][f.ai][f.g].push(Math.round(sx),Math.round(sy));
+  }
+  for(c=0;c<FCOL.length;c++)for(a=0;a<FAL.length;a++)for(g=0;g<2;g++){
+    var arr=FBK[c][a][g]; if(!arr.length) continue;
+    var fade=g?f1:f0;
+    ctx.globalAlpha=FAL[a]*fade;
+    ctx.fillStyle='rgb('+FCOL[c][0]+','+FCOL[c][1]+','+FCOL[c][2]+')';
+    ctx.beginPath();
+    for(i=0;i<arr.length;i+=2) ctx.rect(arr[i],arr[i+1],gs,gs);
+    ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
 var toolIndex=[];
 for(var di=0;di<planets.length;di++){
   var pl=planets[di];
@@ -270,6 +328,7 @@ function drawFrame(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
   ctx.imageSmoothingEnabled=true;
+  drawField();
   if(logoReady) drawLogo();
   drawBodies();
   drawLabels();
@@ -612,7 +671,7 @@ setTimeout(hideHint,7000);
 /* ---- loop ---- */
 var last=0;
 function tick(dt){
-  pt+=dt; spin+=SPIN_SPEED*dt; flash+=dt;
+  pt+=dt; spin+=SPIN_SPEED*dt; fspin=spin*0.55; flash+=dt;
   if(intro<1) intro=Math.min(1,intro+dt/INTRO_DUR);
   zoom+=(tzoom-zoom)*Math.min(1,dt*4.5);
   SC=fitK*zoom;
@@ -656,6 +715,7 @@ window.__g={
   skipIntro:function(){ intro=1; },
   step:function(sec){ var n=Math.round(sec/0.016); for(var i=0;i<n;i++) tick(0.016); drawFrame(); },
   perf:function(n){ n=n||60; var t0=performance.now(); for(var i=0;i<n;i++){ tick(0.016); drawFrame(); } var t1=performance.now(); return (t1-t0)/n; },
+  field:function(n){ buildField(n); },
   bodies:function(){ return planets.length+'p/'+stars.length+'s/'+logoP.length+'lp'; },
   tap:tap, flyStar:flyStar, flyPlanet:flyPlanet, search:search, reset:resetView,
   flyP:function(i){flyPlanet(planets[i]);}, flyM:function(i,m){flyMoon(planets[i],planets[i].moons[m]);},
