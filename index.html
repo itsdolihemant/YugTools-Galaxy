@@ -38,6 +38,8 @@ body{position:fixed;inset:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe 
 .chip:active{background:#182233}
 .chip.sel{border-color:#4a6ea8;background:#132033;color:#fff}
 #cclose{position:absolute;right:calc(env(safe-area-inset-right,0px) + 12px);top:10px;width:30px;height:30px;border-radius:10px;border:1px solid #202a3b;background:#0d131d;color:#9aa6ba;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center}
+#toast{left:50%;transform:translateX(-50%) translateY(10px);bottom:calc(env(safe-area-inset-bottom,0px) + 210px);background:rgba(10,14,22,.94);border:1px solid #223049;color:#dfe7f3;font-size:12.5px;padding:9px 14px;border-radius:12px;opacity:0;transition:opacity .18s,transform .18s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 #hint{left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);text-align:center;font-size:11.5px;color:#5c6a80;letter-spacing:.3px;transition:opacity .8s;pointer-events:none}
 #hint.off{opacity:0}
 #tag{left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 58px);text-align:center;font-size:11px;letter-spacing:2.6px;color:#3f4a5e;pointer-events:none}
@@ -65,6 +67,7 @@ body{position:fixed;inset:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe 
   <div id="csub"></div>
   <div id="chips"></div>
 </div>
+<div id="toast" class="hud"></div>
 <div id="hint" class="hud">Drag to turn &middot; pinch to zoom &middot; tap a star</div>
 <script>
 'use strict';
@@ -119,9 +122,9 @@ for(var i=0;i<DEPTS.length;i++){
   var d=DEPTS[i], base=hex2rgb(d.c);
   var ang=i*(Math.PI*2/DEPTS.length)+0.22;
   var orb=STAR_R*(0.86+0.14*((i%4)/3));
-  var st={i:i,ang:ang,orb:orb,spin:0.55/Math.pow(orb/STAR_R,1.4),x:0,y:0,sx:0,sy:0,r:0,col:d.c};
+  var st={i:i,ang:ang,orb:orb,dly:0,spin:0.55/Math.pow(orb/STAR_R,1.4),x:0,y:0,sx:0,sy:0,r:0,col:d.c};
   stars.push(st);
-  var np=140+16*d.t.length, RAD=19+0.045*np;
+  var np=140+16*d.t.length, RAD=24+0.05*np;
   st.rad=RAD;
   for(var k=0;k<np;k++){
     var arm=k%2, rr, a;
@@ -135,7 +138,7 @@ for(var i=0;i<DEPTS.length;i++){
     var t=rnd();
     var inner=Math.max(0,1-rr/(RAD*0.7));
     var col=mix(base,[255,255,255],0.10+0.45*t+0.3*inner);
-    starP.push({st:i,lx:lx,lz:lz,y:(rnd()-0.5)*6,s:2.2+3.0*t+1.3*inner,c:rgb(col),a:0.5+0.5*rnd()});
+    starP.push({st:i,lx:lx,lz:lz,y:(rnd()-0.5)*6,s:2.6+3.4*t+1.4*inner,c:rgb(col),a:0.62+0.38*rnd()});
   }
   for(var k2=0;k2<22;k2++){
     var rr2=(RAD*0.35)*Math.sqrt(rnd()), a2=rnd()*Math.PI*2;
@@ -147,18 +150,24 @@ for(var i=0;i<DEPTS.length;i++){
     var pl={d:i,t:j,pr:pr,ang:rnd()*Math.PI*2,sp:0.34*Math.pow(50/pr,1.25),inc:0.16+0.1*rnd(),x:0,y:0,sx:0,sy:0,r:0,parts:[],moons:[]};
     var pc=mix(base,[255,255,255],0.3);
     for(var q=0;q<18;q++){
-      var rr3=7.6*Math.sqrt(rnd()), a3=rnd()*Math.PI*2;
-      pl.parts.push({lx:Math.cos(a3)*rr3,lz:Math.sin(a3)*rr3,y:(rnd()-0.5)*2.5,s:2.2+2.2*rnd(),c:rgb(mix(pc,[255,255,255],0.55*rnd())),a:0.8+0.2*rnd()});
+      var rr3=8.4*Math.sqrt(rnd()), a3=rnd()*Math.PI*2;
+      pl.parts.push({lx:Math.cos(a3)*rr3,lz:Math.sin(a3)*rr3,y:(rnd()-0.5)*2.5,s:2.2+2.2*rnd(),c:rgb(mix(pc,[255,255,255],0.55*rnd())),a:0.94+0.06*rnd()});
     }
     pl.parts.push({lx:0,lz:0,y:0,s:3.2,c:rgb(mix(pc,[255,255,255],0.85)),a:1});
     planets.push(pl);
     if(tool.m){
       for(var m=0;m<tool.m.length;m++){
-        pl.moons.push({name:tool.m[m],ang:m*(Math.PI*2/tool.m.length),sp:1.5,rad:18+(m%3)*7,parts:[{s:1.5+0.7*rnd(),c:rgb(mix(pc,[255,255,255],0.6)),a:0.9}]});
+        pl.moons.push({name:tool.m[m],ang:m*(Math.PI*2/tool.m.length),sp:1.5,rad:18+(m%3)*7,parts:[{s:1.5+0.7*rnd(),c:rgb(mix(pc,[255,255,255],0.6)),a:0.95}]});
       }
     }
   }
 }
+(function(){
+  var mn=1e9,mx=-1e9,i;
+  for(i=0;i<stars.length;i++){ if(stars[i].orb<mn) mn=stars[i].orb; if(stars[i].orb>mx) mx=stars[i].orb; }
+  var span=Math.max(1,mx-mn);
+  for(i=0;i<stars.length;i++){ stars[i].dly=((stars[i].orb-mn)/span)*0.62; }
+})();
 var toolIndex=[];
 for(var di=0;di<planets.length;di++){
   var pl=planets[di];
@@ -205,7 +214,7 @@ function drawTile(x,y,sz,col,al){
   ctx.globalAlpha=al; ctx.fillStyle=col; ctx.fillRect(x,y,sz,sz);
   if(sz>=8){
     var sc=Math.min(1,sz/(WW*0.94)), w=WW*sc, h=WH*sc;
-    ctx.globalAlpha=al*0.5;
+    ctx.globalAlpha=al*0.42;
     if(sz>=WW*0.94){ ctx.drawImage(wordCv,x+(sz-w)/2,y+(sz-h)/2,w,h); }
     else { ctx.save(); ctx.beginPath(); ctx.rect(x,y,sz,sz); ctx.clip(); ctx.drawImage(wordCv,x+(sz-w)/2,y+(sz-h)/2,w,h); ctx.restore(); }
   }
@@ -233,7 +242,7 @@ function updateWorld(){
   var ca=Math.cos(spin), sa=Math.sin(spin);
   for(var i=0;i<stars.length;i++){
     var st=stars[i];
-    var dly=i*0.085;
+    var dly=st.dly;
     var sF=0.10+0.90*ease((intro-dly)/0.72);
     var pF=0.06+0.94*ease((intro-dly-0.16)/0.66);
     st.pF=pF;
@@ -323,7 +332,9 @@ function drawBodies(){
 }
 function fogOf(d){
   var n=Math.max(-1,Math.min(1,d/(STAR_R+120)));
-  return 0.58+0.42*(0.5+0.5*n);
+  var f=0.58+0.42*(0.5+0.5*n);
+  var z=Math.min(1,Math.max(0,(zoom-2.5)/6));
+  return f+(1-f)*z*0.9;
 }
 
 function drawLabels(){
@@ -341,6 +352,7 @@ function drawLabels(){
   for(var i=0;i<stars.length;i++){
     var st=stars[i]; if(!st.sx&&!st.sy) continue;
     if(st.sx<-80||st.sx>W+80||st.sy<-40||st.sy>H+40) continue;
+    if(focus>=0&&zoom>=4.5&&st.i!==focus) continue;
     ctx.font='600 '+dfs.toFixed(1)+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
     ctx.fillStyle=DEPTS[st.i].c;
     ctx.globalAlpha=(zoom>1.6?0.95:0.85)*lf;
@@ -449,9 +461,15 @@ function showTool(pl){
   chips.push({label:'\u2302 Whole galaxy', go:function(){ resetView(); }});
   showCard(t.n, sub, chips);
 }
+var toastEl=document.getElementById('toast'), toastT=0;
+function toast(msg){
+  toastEl.textContent=msg; toastEl.classList.add('on');
+  clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.classList.remove('on'); },1400);
+}
 function openTool(u){
   var url=BASE+u, w=null;
   try{ w=window.open(url,'_blank'); }catch(e){}
+  toast('Opening '+u.replace(/\//g,'').replace(/-/g,' '));
   if(w){ try{ w.opener=null; }catch(e){} return; }
   location.href=url;
 }
