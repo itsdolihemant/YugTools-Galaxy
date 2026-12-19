@@ -104,6 +104,8 @@ var STAR_R=430, LOGO_R=128, CELL=0;
 var spin=0, SPIN_SPEED=0.075;
 var zoom=1, tzoom=1, panX=0, panY=0, tpanX=0, tpanY=0;
 var follow=null, flight=null, sel=null, flash=0, focus=-1;
+var intro=0, INTRO_DUR=1.7;
+function ease(t){ return 1-Math.pow(1-Math.max(0,Math.min(1,t)),3); }
 
 function hex2rgb(h){return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)];}
 function mix(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];}
@@ -223,20 +225,22 @@ function resize(){
 /* ---- per frame positions ---- */
 function updateWorld(){
   var ca=Math.cos(spin), sa=Math.sin(spin);
+  var sF=0.10+0.90*ease(intro/0.85);
+  var pF=0.06+0.94*ease((intro-0.22)/0.78);
   for(var i=0;i<stars.length;i++){
     var st=stars[i];
-    var ax=Math.cos(st.ang)*st.orb, az=Math.sin(st.ang)*st.orb;
+    var ax=Math.cos(st.ang)*st.orb*sF, az=Math.sin(st.ang)*st.orb*sF;
     st.wx=ax*ca-az*sa; st.wz=ax*sa+az*ca; st.wy=0;
   }
   for(var j=0;j<planets.length;j++){
     var pl=planets[j], st2=stars[pl.d];
     var an=pl.ang+pt*pl.sp;
-    var lx=Math.cos(an)*pl.pr, lz=Math.sin(an)*pl.pr;
+    var lx=Math.cos(an)*pl.pr*pF, lz=Math.sin(an)*pl.pr*pF;
     pl.wx=st2.wx+(lx*ca-lz*sa); pl.wz=st2.wz+(lx*sa+lz*ca);
-    pl.wy=Math.sin(an)*pl.pr*pl.inc;
+    pl.wy=Math.sin(an)*pl.pr*pl.inc*pF;
     for(var m=0;m<pl.moons.length;m++){
       var mo=pl.moons[m], ma=mo.ang+pt*mo.sp;
-      var mx=Math.cos(ma)*mo.rad, mz=Math.sin(ma)*mo.rad;
+      var mx=Math.cos(ma)*mo.rad*pF, mz=Math.sin(ma)*mo.rad*pF;
       mo.wx=pl.wx+(mx*ca-mz*sa); mo.wz=pl.wz+(mx*sa+mz*ca);
       mo.wy=pl.wy+Math.sin(ma)*mo.rad*0.5;
     }
@@ -265,7 +269,7 @@ function drawLogo(){
     var p=logoP[i];
     var x=ox+p.x*SC-sz/2, y=oy+p.y*SC-sz/2;
     if(x<-lim||y<-lim||x>W+lim||y>H+lim) continue;
-    drawTile(x,y,sz,p.c,p.a);
+    drawTile(x,y,sz,p.c,p.a*Math.min(1,intro*2.2));
   }
 }
 
@@ -316,13 +320,15 @@ function fogOf(d){
 function drawLabels(){
   ctx.textAlign='center'; ctx.textBaseline='middle';
   var showP=zoom>=2.3, showM=zoom>=5.5;
+  var lf=Math.min(1,Math.max(0,(intro-0.55)/0.45));
+  if(lf<=0) return;
   var dfs=Math.min(19,11+zoom*0.55), pfs=Math.min(16,9.5+zoom*0.42);
   for(var i=0;i<stars.length;i++){
     var st=stars[i]; if(!st.sx&&!st.sy) continue;
     if(st.sx<-80||st.sx>W+80||st.sy<-40||st.sy>H+40) continue;
     ctx.font='600 '+dfs.toFixed(1)+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
     ctx.fillStyle=DEPTS[st.i].c;
-    ctx.globalAlpha=zoom>1.6?0.95:0.85;
+    ctx.globalAlpha=(zoom>1.6?0.95:0.85)*lf;
     var tw=ctx.measureText(DEPTS[st.i].n).width/2;
     var dy=Math.max(34,24*SC+18);
     ctx.fillText(DEPTS[st.i].n,Math.max(tw+7,Math.min(W-tw-7,st.sx)),st.sy+dy);
@@ -334,7 +340,7 @@ function drawLabels(){
       if(focus>=0&&zoom>=4.2&&pl.d!==focus) continue;
       if(pl.sx<-60||pl.sx>W+60||pl.sy<-20||pl.sy>H+20) continue;
       ctx.font='500 '+pfs.toFixed(1)+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
-      ctx.fillStyle='#cdd6e6'; ctx.globalAlpha=0.82;
+      ctx.fillStyle='#cdd6e6'; ctx.globalAlpha=0.82*lf;
       var pw=ctx.measureText(DEPTS[pl.d].t[pl.t].n).width/2;
       ctx.fillText(DEPTS[pl.d].t[pl.t].n,Math.max(pw+6,Math.min(W-pw-6,pl.sx)),pl.sy+15);
       ctx.globalAlpha=1;
@@ -343,7 +349,7 @@ function drawLabels(){
           var mo=pl.moons[m];
           if(mo.sx<-40||mo.sx>W+40||mo.sy<-20||mo.sy>H+20) continue;
           ctx.font='400 '+(pfs-1.2).toFixed(1)+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
-          ctx.fillStyle='#8d99ad'; ctx.globalAlpha=0.85;
+          ctx.fillStyle='#8d99ad'; ctx.globalAlpha=0.85*lf;
           ctx.fillText(mo.name,mo.sx,mo.sy+10);
           ctx.globalAlpha=1;
         }
@@ -352,7 +358,7 @@ function drawLabels(){
   }
   if(sel&&sel.sx!==undefined){
     ctx.beginPath(); ctx.arc(sel.sx,sel.sy,sel.ringR||16,0,Math.PI*2);
-    ctx.strokeStyle='rgba(255,255,255,'+(0.35+0.25*Math.sin(flash*3))+')'; ctx.lineWidth=1.4; ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,'+((0.35+0.25*Math.sin(flash*3))*lf)+')'; ctx.lineWidth=1.4; ctx.stroke();
   }
 }
 
@@ -405,8 +411,10 @@ function showTool(pl){
   showCard(t.n, sub, chips);
 }
 function openTool(u){
-  var url=BASE+u, w=window.open(url,'_blank','noopener');
-  if(!w) location.href=url;
+  var url=BASE+u, w=null;
+  try{ w=window.open(url,'_blank'); }catch(e){}
+  if(w){ try{ w.opener=null; }catch(e){} }
+  else location.href=url;
 }
 document.getElementById('cclose').onclick=function(){ hideCard(); sel=null; };
 
@@ -542,6 +550,7 @@ setTimeout(hideHint,7000);
 var last=0;
 function tick(dt){
   pt+=dt; spin+=SPIN_SPEED*dt; flash+=dt;
+  if(intro<1) intro=Math.min(1,intro+dt/INTRO_DUR);
   zoom+=(tzoom-zoom)*Math.min(1,dt*4.5);
   SC=fitK*zoom;
   var tracking=false;
