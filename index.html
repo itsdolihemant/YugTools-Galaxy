@@ -379,6 +379,29 @@ function drawSphere(px,py,rad,col,alpha){
   ctx.globalAlpha=1;
 }
 
+/* ---- system body: solid cube sphere, crisp at every zoom ---- */
+function drawCubeBall(px,py,rad,col,alpha){
+  if(rad<2) return;
+  var cell=Math.max(3.4,Math.min(13.2,rad*0.34));
+  var n=Math.max(7,Math.min(44,Math.round(rad*2/cell)));
+  var sub=rad*2/n, si=(px*3+py*7)|0, x0=px-rad, y0=py-rad;
+  var jlo=Math.max(0,Math.floor(-y0/sub)), jhi=Math.min(n-1,Math.ceil((H-y0)/sub));
+  var ilo=Math.max(0,Math.floor(-x0/sub)), ihi=Math.min(n-1,Math.ceil((W-x0)/sub));
+  for(var j=jlo;j<=jhi;j++){
+    var v=(j+0.5)/n*2-1;
+    for(var i=ilo;i<=ihi;i++){
+      var u=(i+0.5)/n*2-1, d2=u*u+v*v;
+      if(d2>1) continue;
+      var z=Math.sqrt(1-d2);
+      var lam=-0.42*u-0.52*v+0.74*z; if(lam<0) lam=0;
+      var kk=(0.16+0.98*lam)*(0.62+0.38*z);
+      var f=0.90+0.20*h2(i,j,si); if(f>1) f=1;
+      var r=(col[0]*kk*f)|0, g=(col[1]*kk*f)|0, b=(col[2]*kk*f)|0;
+      drawTileLOD(x0+i*sub,y0+j*sub,sub,'rgb('+(r>255?255:r)+','+(g>255?255:g)+','+(b>255?255:b)+')',alpha,null);
+    }
+  }
+}
+
 /* ---- camera ---- */
 var SC=0.3, pt=0;
 function projectG(x,y,z){
@@ -493,20 +516,22 @@ function drawBodies(){
     var ps=projectG(st.wx,st.wy,st.wz);
     st.sx=ps.x; st.sy=ps.y; st.r=38*SC;
     var fog=fogOf(ps.d), base=hex2rgb(DEPTS[st.i].c);
+    var Rpx=st.rad*SC, bodyF=Math.max(0,Math.min(1,(zoom-1.55)/0.45));
+    if(bodyF>0&&Rpx>6&&ps.x+Rpx>-4&&ps.y+Rpx>-4&&ps.x-Rpx<W+4&&ps.y-Rpx<H+4) drawCubeBall(ps.x,ps.y,Rpx,base,bodyF*Math.min(1,fog*1.05));
     for(var k=0;k<starP.length;k++){
       var sp=starP[k];
       if(sp.st!==st.i) continue;
       var q=projectG(st.wx+sp.lx,st.wy+sp.y,st.wz+sp.lz);
       var zb=1+Math.min(1.60,Math.max(0,(SC-1.1)*0.62));
       var sz=Math.max(1.5,sp.s*SC*(1+q.d*0.00022));
-      if(zb>1.02){
+      if(zb>1.02&&bodyF<0.55){
         var bw2=sz*zb;
         ctx.globalAlpha=Math.min(1,sp.a*fog*0.66); ctx.fillStyle=sp.c;
         ctx.fillRect(q.x-bw2/2,q.y-bw2/2,bw2,bw2);
         ctx.globalAlpha=1;
       }
       if(q.x<-30||q.y<-30||q.x>W+30||q.y>H+30) continue;
-      drawTileLOD(q.x-sz/2,q.y-sz/2,sz,sp.c,sp.a*fog,null);
+      if(bodyF<0.995) drawTileLOD(q.x-sz/2,q.y-sz/2,sz,sp.c,sp.a*fog*(1-bodyF),null);
     }
     for(var j=0;j<planets.length;j++){
       var pl=planets[j];
