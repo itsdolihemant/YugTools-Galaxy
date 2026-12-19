@@ -121,19 +121,24 @@ for(var i=0;i<DEPTS.length;i++){
   var orb=STAR_R*(0.86+0.14*((i%4)/3));
   var st={i:i,ang:ang,orb:orb,spin:0.55/Math.pow(orb/STAR_R,1.4),x:0,y:0,sx:0,sy:0,r:0,col:d.c};
   stars.push(st);
-  var np=210;
+  var np=140+16*d.t.length, RAD=19+0.045*np;
+  st.rad=RAD;
   for(var k=0;k<np;k++){
-    var arm=k%2, tt=k/np;
-    var a=arm*Math.PI + tt*3.1*Math.PI + (rnd()-0.5)*0.75;
-    var rr=5+23*Math.pow(rnd(),0.62);
+    var arm=k%2, rr, a;
+    if(k%5<2){
+      rr=RAD*Math.sqrt(rnd())*0.85; a=rnd()*Math.PI*2;
+    } else {
+      rr=6+(RAD-6)*Math.pow(rnd(),0.7);
+      a=arm*Math.PI + (rr/RAD)*2.5*Math.PI + (rnd()-0.5)*0.6;
+    }
     var lx=Math.cos(a)*rr, lz=Math.sin(a)*rr;
     var t=rnd();
-    var inner=1-rr/28;
-    var col=mix(base,[255,255,255],0.10+0.45*t+0.25*inner);
-    starP.push({st:i,lx:lx,lz:lz,y:(rnd()-0.5)*7,s:2.4+3.4*t+1.2*inner,c:rgb(col),a:0.5+0.5*rnd()});
+    var inner=Math.max(0,1-rr/(RAD*0.7));
+    var col=mix(base,[255,255,255],0.10+0.45*t+0.3*inner);
+    starP.push({st:i,lx:lx,lz:lz,y:(rnd()-0.5)*6,s:2.2+3.0*t+1.3*inner,c:rgb(col),a:0.5+0.5*rnd()});
   }
   for(var k2=0;k2<22;k2++){
-    var rr2=9*Math.sqrt(rnd()), a2=rnd()*Math.PI*2;
+    var rr2=(RAD*0.35)*Math.sqrt(rnd()), a2=rnd()*Math.PI*2;
     starP.push({st:i,lx:Math.cos(a2)*rr2,lz:Math.sin(a2)*rr2,y:(rnd()-0.5)*4,s:3.4+2.6*rnd(),c:rgb(mix(base,[255,255,255],0.72)),a:0.95});
   }
   for(var j=0;j<d.t.length;j++){
@@ -143,7 +148,7 @@ for(var i=0;i<DEPTS.length;i++){
     var pc=mix(base,[255,255,255],0.3);
     for(var q=0;q<18;q++){
       var rr3=7.6*Math.sqrt(rnd()), a3=rnd()*Math.PI*2;
-      pl.parts.push({lx:Math.cos(a3)*rr3,lz:Math.sin(a3)*rr3,y:(rnd()-0.5)*2.5,s:2.0+2.1*rnd(),c:rgb(mix(pc,[255,255,255],0.55*rnd())),a:0.8+0.2*rnd()});
+      pl.parts.push({lx:Math.cos(a3)*rr3,lz:Math.sin(a3)*rr3,y:(rnd()-0.5)*2.5,s:2.2+2.2*rnd(),c:rgb(mix(pc,[255,255,255],0.55*rnd())),a:0.8+0.2*rnd()});
     }
     pl.parts.push({lx:0,lz:0,y:0,s:3.2,c:rgb(mix(pc,[255,255,255],0.85)),a:1});
     planets.push(pl);
@@ -330,8 +335,10 @@ function drawLabels(){
     ctx.fillStyle=DEPTS[st.i].c;
     ctx.globalAlpha=(zoom>1.6?0.95:0.85)*lf;
     var tw=ctx.measureText(DEPTS[st.i].n).width/2;
-    var dy=Math.max(34,24*SC+18);
-    ctx.fillText(DEPTS[st.i].n,Math.max(tw+7,Math.min(W-tw-7,st.sx)),st.sy+dy);
+    var dy=Math.max(34,(st.rad||24)*SC+16);
+    var lx=Math.max(tw+7,Math.min(W-tw-7,st.sx)), ly=st.sy+dy;
+    ctx.fillText(DEPTS[st.i].n,lx,ly);
+    st.hitL={x:lx,y:ly,w:tw*2+12,h:dfs+8};
     ctx.globalAlpha=1;
   }
   if(showP){
@@ -342,7 +349,9 @@ function drawLabels(){
       ctx.font='500 '+pfs.toFixed(1)+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
       ctx.fillStyle='#cdd6e6'; ctx.globalAlpha=0.82*lf;
       var pw=ctx.measureText(DEPTS[pl.d].t[pl.t].n).width/2;
-      ctx.fillText(DEPTS[pl.d].t[pl.t].n,Math.max(pw+6,Math.min(W-pw-6,pl.sx)),pl.sy+15);
+      var px=Math.max(pw+6,Math.min(W-pw-6,pl.sx)), py=pl.sy+15;
+      ctx.fillText(DEPTS[pl.d].t[pl.t].n,px,py);
+      pl.hitL={x:px,y:py,w:pw*2+10,h:pfs+7};
       ctx.globalAlpha=1;
       if(showM&&(!follow||follow.ref===pl||pl.moons.indexOf(follow.ref)>=0||pl.moons.some(function(x){return x===follow.ref;}))){
         for(var m=0;m<pl.moons.length;m++){
@@ -372,7 +381,7 @@ function zoomAt(nz,mx,my){
   tpanX=panX; tpanY=panY; follow=null; flight=null;
 }
 function startFlight(){ flight={fx:panX,fy:panY,t0:pt,dur:0.72,p:0}; }
-function flyStar(i){ focus=i; follow={ref:stars[i],ring:function(){return Math.max(16,26*SC);}}; tzoom=3.8; sel=stars[i]; startFlight(); showDept(i); }
+function flyStar(i){ focus=i; follow={ref:stars[i],ring:function(){return Math.max(16,(stars[i].rad||24)*SC+6);}}; tzoom=3.8; sel=stars[i]; startFlight(); showDept(i); }
 function flyPlanet(pl){ focus=pl.d; follow={ref:pl,ring:function(){return Math.max(16,pl.r*2.2);}}; tzoom=9.5; sel=pl; startFlight(); showTool(pl); }
 function flyMoon(pl,mo){ focus=pl.d; follow={ref:mo,ring:function(){return 11;}}; tzoom=11; sel=mo; startFlight(); showTool(pl); }
 function resetView(){ follow=null; flight=null; sel=null; focus=-1; tzoom=1; tpanX=0; tpanY=0; hideCard(); }
@@ -467,6 +476,7 @@ cv.addEventListener('wheel',function(e){
 },{passive:false});
 cv.addEventListener('dblclick',function(){ resetView(); });
 
+function inBox(b,x,y){ return x>=b.x-b.w/2&&x<=b.x+b.w/2&&y>=b.y-b.h/2&&y<=b.y+b.h/2; }
 function hitTest(x,y){
   var best=null, bd=1e9, i,j,m;
   for(j=0;j<planets.length;j++){
@@ -478,10 +488,12 @@ function hitTest(x,y){
     var dp=Math.hypot(pl.sx-x,pl.sy-y);
     var rp=Math.max(15,pl.r*1.35);
     if(dp<rp&&dp*0.75<bd){ bd=dp*0.75; best={kind:'planet',pl:pl}; }
+    if(pl.hitL&&inBox(pl.hitL,x,y)&&8<bd){ bd=8; best={kind:'planet',pl:pl}; }
   }
   for(i=0;i<stars.length;i++){
     var st=stars[i], ds=Math.hypot(st.sx-x,st.sy-y);
-    if(ds<Math.max(22,st.r*0.95)&&ds*1.25<bd){ bd=ds*1.25; best={kind:'star',i:i}; }
+    if(ds<Math.max(22,(st.rad||24)*SC*1.05)&&ds*1.25<bd){ bd=ds*1.25; best={kind:'star',i:i}; }
+    if(st.hitL&&inBox(st.hitL,x,y)&&10<bd){ bd=10; best={kind:'star',i:i}; }
   }
   return best;
 }
@@ -592,6 +604,7 @@ window.__g={
     screen:stars.map(function(s){return [Math.round(s.sx),Math.round(s.sy)];}),
     planetsScreen:planets.map(function(p){return [Math.round(p.sx),Math.round(p.sy)];})}; },
   setZoom:function(z){ zoomAt(z,cx,cy); },
+  skipIntro:function(){ intro=1; },
   step:function(sec){ var n=Math.round(sec/0.016); for(var i=0;i<n;i++) tick(0.016); drawFrame(); },
   perf:function(n){ n=n||60; var t0=performance.now(); for(var i=0;i<n;i++){ tick(0.016); drawFrame(); } var t1=performance.now(); return (t1-t0)/n; },
   bodies:function(){ return planets.length+'p/'+stars.length+'s/'+logoP.length+'lp'; },
