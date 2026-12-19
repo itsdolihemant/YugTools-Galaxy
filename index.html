@@ -344,6 +344,12 @@ function drawLabels(){
     var dy=Math.max(34,(st.rad||24)*SC+16);
     var lx=Math.max(tw+7,Math.min(W-tw-7,st.sx)), ly=st.sy+dy;
     ctx.fillText(DEPTS[st.i].n,lx,ly);
+    if(zoom>=1.9){
+      ctx.font='500 '+(dfs*0.62).toFixed(1)+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+      ctx.globalAlpha=0.55*lf;
+      ctx.fillText(DEPTS[st.i].t.length+' tools',lx,ly+dfs*0.82);
+      ctx.globalAlpha=1;
+    }
     st.hitL={x:lx,y:ly,w:tw*2+12,h:dfs+8};
     boxes.push({x:lx,y:ly,w:tw*2+10,h:dfs+6});
     ctx.globalAlpha=1;
@@ -356,7 +362,7 @@ function drawLabels(){
       ctx.font='500 '+pfs.toFixed(1)+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
       ctx.fillStyle='#cdd6e6'; ctx.globalAlpha=0.82*lf;
       var pw=ctx.measureText(DEPTS[pl.d].t[pl.t].n).width/2;
-      var px=Math.max(pw+6,Math.min(W-pw-6,pl.sx)), py=pl.sy+15;
+      var px=Math.max(pw+6,Math.min(W-pw-6,pl.sx)), py=pl.sy+Math.max(15,pl.r*1.55);
       if(!fits(px,py,pw*2+8,pfs+4)){ pl.hitL=null; ctx.globalAlpha=1; continue; }
       ctx.fillText(DEPTS[pl.d].t[pl.t].n,px,py);
       pl.hitL={x:px,y:py,w:pw*2+10,h:pfs+7};
@@ -430,6 +436,7 @@ function showTool(pl){
     (function(mo){ chips.push({label:mo.name, go:function(){ flyMoon(pl,mo); }}); })(pl.moons[m]);
   }
   var sub=d.n+(pl.moons.length?' \u00b7 '+pl.moons.length+' in-tool sections':'');
+  chips.push({label:'\u2196 '+d.n+' system', go:function(){ flyStar(pl.d); }});
   showCard(t.n, sub, chips);
 }
 function openTool(u){
