@@ -250,7 +250,7 @@ function drawRingHalf(rp, front){
 }
 
 /* ---- comet that falls into a ring ---- */
-var comet=null, cnext=9.5, cidx=0, bursts=[];
+var comet=null, cnext=21.0, cidx=0, bursts=[];
 function spawnComet(){
   if(!RINGS.length) return;
   var rp=RINGS[cidx%RINGS.length];
@@ -787,13 +787,13 @@ function updateWorld(){
 
 
 /* ---- intro cinematic ---- */
-var cine={t:0, on:true, parts:null, flash:0, sk:true};
-var CINE_END=10.4, CINE_SETTLE=5.2, CINE_LOGO=9.0, CINE_FLY=2.6;
+var cine={t:0, on:true, parts:null, flash:0};
+var CINE_END=18.2, CINE_HIT=6.0, CINE_SETTLE=9.0, CINE_LOGO=15.0, CINE_HUD=17.0, CINE_FLY=4.0;
 function buildCine(){
   var n=760, parts=[];
   for(var i=0;i<n;i++){
     parts.push({pi:i%planets.length, a:Math.random()*6.2831853, d:Math.random(),
-      t0:3.72+Math.random()*0.55, sz:0.8+Math.random()*1.5});
+      t0:CINE_HIT-0.03+Math.random()*0.55, sz:0.8+Math.random()*1.5});
   }
   cine.parts=parts;
 }
@@ -818,13 +818,13 @@ function glowSpr(){
 function drawCine(){
   if(!cine.parts) buildCine();
   var t=cine.t, ox=cx+panX, oy=cy+panY;
-  if(t<3.75){
+  if(t<CINE_HIT){
     var p=Math.min(1,t/CINE_FLY), e=p;
     var x1=W*0.96+(ox-W*0.96)*e, y1=-8+(oy+8)*e;
     var x2=-8+(ox+8)*e, y2=H*0.96+(oy-H*0.96)*e;
     var dx1=ox-x1, dy1=oy-y1, dx2=ox-x2, dy2=oy-y2;
     if(t>CINE_FLY){
-      var q=(t-CINE_FLY)/1.15, rad=80*(1-q)+9*q, ang=q*6.2831853*1.9;
+      var q=(t-CINE_FLY)/(CINE_HIT-CINE_FLY), rad=80*(1-q)+9*q, ang=q*6.2831853*1.9;
       var nx1=ox+Math.cos(ang)*rad, ny1=oy+Math.sin(ang)*rad*0.70;
       var nx2=ox-Math.cos(ang)*rad, ny2=oy-Math.sin(ang)*rad*0.70;
       dx1=nx1-x1; dy1=ny1-y1; dx2=nx2-x2; dy2=ny2-y2;
@@ -846,11 +846,11 @@ function drawCine(){
       starDot(hx,hy,11,1,'255,255,255');
     });
   }
-  if(t>=3.75){
-    var fl=Math.max(0,Math.min(1,(t-3.75)/0.18))*(1-Math.max(0,Math.min(1,(t-4.25)/0.85)));
+  if(t>=CINE_HIT){
+    var fl=Math.max(0,Math.min(1,(t-CINE_HIT)/0.22))*(1-Math.max(0,Math.min(1,(t-(CINE_HIT+0.5))/1.5)));
     cine.flash=fl;
     if(fl>0.01){
-      var R=60+520*sm(Math.min(1,(t-3.75)/1.0));
+      var R=60+520*sm(Math.min(1,(t-CINE_HIT)/1.4));
       var g2=ctx.createRadialGradient(ox,oy,0,ox,oy,R);
       g2.addColorStop(0,'rgba(255,255,255,'+(0.95*fl)+')');
       g2.addColorStop(0.45,'rgba(150,215,255,'+(0.55*fl)+')');
@@ -858,12 +858,12 @@ function drawCine(){
       ctx.fillStyle=g2; ctx.beginPath(); ctx.arc(ox,oy,R,0,6.2831853); ctx.fill();
     }
   }
-  if(t>=3.70){
-    var st=Math.max(0,Math.min(1,(t-CINE_SETTLE)/3.4)); st=sm(st);
+  if(t>=CINE_HIT-0.05){
+    var st=Math.max(0,Math.min(1,(t-CINE_SETTLE)/6.5)); st=sm(st);
     for(var i=0;i<cine.parts.length;i++){
       var pt=cine.parts[i], age=t-pt.t0;
       if(age<0) continue;
-      var o=sm(Math.min(1,age/1.15));
+      var o=sm(Math.min(1,age/1.9));
       var R=(26+pt.d*300)*o, decay=1-0.25*Math.min(1,age/3.2);
       var ax=ox+Math.cos(pt.a)*R*decay, ay=oy+Math.sin(pt.a)*R*0.82*decay;
       var pl=planets[pt.pi], pp=projectG(pl.wx,pl.wy,pl.wz);
@@ -883,29 +883,12 @@ function drawCine(){
     }
     ctx.globalAlpha=1;
   }
-  if(!document.body.classList.contains('cine')&&t<8.6) document.body.classList.add('cine');
-  if(document.body.classList.contains('cine')&&t>=8.6) document.body.classList.remove('cine');
-  if(cine.sk&&t>=8){
-    if(!skipEl){
-      skipEl=document.createElement('div');
-      skipEl.textContent='Skip';
-      skipEl.style.cssText='position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 60px);z-index:40;'+
-        'font:500 11px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:0.12em;'+
-        'text-transform:uppercase;color:rgba(255,255,255,0.34);min-width:44px;min-height:44px;box-sizing:border-box;'+
-        'display:flex;align-items:center;justify-content:center;padding:0 14px;cursor:pointer;'+
-        'border:1px solid rgba(255,255,255,0.10);border-radius:9px;background:rgba(255,255,255,0.02);'+
-        '-webkit-tap-highlight-color:transparent;';
-      skipEl.onclick=function(ev){ ev.stopPropagation(); endCine(); };
-      document.body.appendChild(skipEl);
-    }
-    skipEl.style.opacity=String(Math.min(1,(t-8)/0.8));
-  }
+  if(!document.body.classList.contains('cine')&&t<CINE_HUD) document.body.classList.add('cine');
+  if(document.body.classList.contains('cine')&&t>=CINE_HUD) document.body.classList.remove('cine');
 }
-var skipEl=null;
 function endCine(){
   cine.on=false; cine.t=CINE_END; intro=1; logoIn=1;
   document.body.classList.remove('cine');
-  if(skipEl){ skipEl.remove(); skipEl=null; }
 }
 
 function drawFrame(){
@@ -1347,8 +1330,8 @@ function tick(dt){
   logoSpin+=dt*(6.2831853/LOGO_SPIN_PERIOD);
   if(cine.on){
     cine.t+=dt;
-    if(cine.t>=CINE_SETTLE&&intro<1) intro=Math.min(1,intro+dt/2.0);
-    if(cine.t>=CINE_LOGO&&logoIn<1) logoIn=Math.min(1,logoIn+dt/1.2);
+    if(cine.t>=CINE_SETTLE&&intro<1) intro=Math.min(1,intro+dt/6.5);
+    if(cine.t>=CINE_LOGO&&logoIn<1) logoIn=Math.min(1,logoIn+dt/2.2);
   } else { if(intro<1) intro=Math.min(1,intro+dt/INTRO_DUR); logoIn=1; }
   zoom+=(tzoom-zoom)*Math.min(1,dt*4.5);
   if(Math.abs(TILT-ttilt)>0.0005){ SIN=Math.sin(ttilt+(TILT-ttilt)*0.0); TILT=ttilt; SIN=Math.sin(TILT); COS=Math.cos(TILT); }
