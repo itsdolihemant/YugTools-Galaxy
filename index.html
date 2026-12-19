@@ -77,8 +77,12 @@ body{position:fixed;inset:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe 
 'use strict';
 var BASE='https://itsdolihemant.github.io/YugTools';
 var DEPTS=[
+ {n:'YugLife OS Pro',c:'#8f9bff',big:1,t:[
+   {n:'Finance',u:'/yuglifeos/'},{n:'WorkTime',u:'/yuglifeos/'},{n:'Vault',u:'/yuglifeos/'},
+   {n:'Notes',u:'/yuglifeos/'},{n:'Tasks',u:'/yuglifeos/'},{n:'Calendar',u:'/yuglifeos/'},
+   {n:'Khata',u:'/yuglifeos/'},{n:'Diary',u:'/yuglifeos/'},{n:'Calculator',u:'/yuglifeos/'},
+   {n:'YugMind',u:'/yuglifeos/'}]},
  {n:'AI & Apps',c:'#7aa6ff',t:[
-   {n:'YugLife OS',u:'/yuglifeos/',m:['Finance','WorkTime','Vault','Notes','Tasks','Calendar','Khata','Diary','Calculator','YugMind']},
    {n:'YugMind AI',u:'/yuglife-os/'},
    {n:'Yug Video Editor Pro',u:'/yug-video-editor/'}]},
  {n:'PDF',c:'#ff8080',t:[
@@ -134,6 +138,7 @@ for(var i=0;i<DEPTS.length;i++){
   var st={i:i,ang:ang,orb:orb,dly:0,spin:0.55/Math.pow(orb/STAR_R,1.4),x:0,y:0,sx:0,sy:0,r:0,col:d.c};
   stars.push(st);
   var np=150+16*d.t.length, RAD=32+0.065*np;
+  if(d.big) RAD*=1.4;
   st.rad=RAD;
   for(var k=0;k<np;k++){
     var arm=k%2, rr, a;
@@ -155,7 +160,7 @@ for(var i=0;i<DEPTS.length;i++){
   }
   for(var j=0;j<d.t.length;j++){
     var tool=d.t[j];
-    var pr=78+j*18;
+    var pr=(78+j*18)*(d.big?1.4:1);
     var pl={d:i,t:j,pr:pr,ang:rnd()*Math.PI*2,sp:0.34*Math.pow(50/pr,1.25),inc:0.16+0.1*rnd(),x:0,y:0,sx:0,sy:0,r:0,parts:[],moons:[]};
     var pc=mix(base,[255,255,255],0.3);
     pl.rgb=mix(base,[255,255,255],0.45);
@@ -274,12 +279,17 @@ function buildLogo(){
 /* ---- baked logo plane: one drawImage per plane instead of 1,202 tiles ---- */
 var logoBake=null;
 function bakeLogo(){
-  var N=64, c2=document.createElement('canvas'); c2.width=N; c2.height=N;
-  var g2=c2.getContext('2d'); g2.clearRect(0,0,N,N);
+  var N=64, K=4, S=N*K;
+  var c2=document.createElement('canvas'); c2.width=S; c2.height=S;
+  var g2=c2.getContext('2d'); g2.clearRect(0,0,S,S);
   for(var i=0;i<logoP.length;i++){
     var p=logoP[i];
-    var px=Math.floor((p.x+LOGO_R)/CELL), py=Math.floor((p.y+LOGO_R)/CELL);
-    g2.globalAlpha=p.a; g2.fillStyle=p.c; g2.fillRect(px,py,1,1);
+    var bx=Math.floor((p.x+LOGO_R)/CELL)*K, by=Math.floor((p.y+LOGO_R)/CELL)*K;
+    g2.globalAlpha=p.a; g2.fillStyle=p.c; g2.fillRect(bx,by,K,K);
+    g2.fillStyle='#fff'; g2.globalAlpha=p.a*0.34;
+    g2.fillRect(bx,by,K,1); g2.fillRect(bx,by,1,K);
+    g2.fillStyle='#000'; g2.globalAlpha=p.a*0.5;
+    g2.fillRect(bx,by+K-1,K,1); g2.fillRect(bx+K-1,by,1,K);
   }
   logoBake=c2;
 }
@@ -298,6 +308,14 @@ function buildWord(){
 function drawTile(x,y,sz,col,al){
   if(sz<0.7){ ctx.globalAlpha=al; ctx.fillStyle=col; ctx.fillRect(x,y,sz<0.7?0.7:sz,sz<0.7?0.7:sz); ctx.globalAlpha=1; return; }
   ctx.globalAlpha=al; ctx.fillStyle=col; ctx.fillRect(x,y,sz,sz);
+  if(sz>=3.2){
+    var e=Math.max(1,sz*0.17);
+    ctx.fillStyle='#fff'; ctx.globalAlpha=al*0.34;
+    ctx.fillRect(x,y,sz,e); ctx.fillRect(x,y,e,sz);
+    ctx.fillStyle='#000'; ctx.globalAlpha=al*0.48;
+    ctx.fillRect(x,y+sz-e,sz,e); ctx.fillRect(x+sz-e,y,e,sz);
+    ctx.globalAlpha=al;
+  }
   if(sz>=8){
     var sc=Math.min(1,sz/(WW*0.94)), w=WW*sc, h=WH*sc;
     ctx.globalAlpha=al*(0.42+0.26*Math.min(1,Math.max(0,(sz-70)/240)));
@@ -321,11 +339,12 @@ function drawTileLOD(x,y,sz,col,al,shade){
 }
 
 /* ---- pixel sphere: planets stay objects at every zoom, pixel size bounded ---- */
-var SPCELL=5.5, SPN=26, sphereCache={};
-function sphereSprite(col){
-  var key=col[0]+','+col[1]+','+col[2], got=sphereCache[key];
+var SPCELL=5.5, SPN=16, sphereCache={};
+function sphereSprite(col,n){
+  n=n||SPN;
+  var key=col[0]+','+col[1]+','+col[2]+','+n, got=sphereCache[key];
   if(got) return got;
-  var n=SPN, c2=document.createElement('canvas'); c2.width=n; c2.height=n;
+  var K=4, S=n*K, c2=document.createElement('canvas'); c2.width=S; c2.height=S;
   var g2=c2.getContext('2d');
   for(var j=0;j<n;j++){
     var v=(j+0.5)/n*2-1;
@@ -336,15 +355,22 @@ function sphereSprite(col){
       var lam=-0.42*u-0.52*v+0.74*z;
       if(lam<0) lam=0;
       var kk=(0.16+0.98*lam)*(0.62+0.38*z);
+      var bx=i*K, by=j*K;
       g2.fillStyle='rgb('+((col[0]*kk)|0)+','+((col[1]*kk)|0)+','+((col[2]*kk)|0)+')';
-      g2.fillRect(i,j,1,1);
+      g2.fillRect(bx,by,K,K);
+      g2.fillStyle='#fff'; g2.globalAlpha=0.34;
+      g2.fillRect(bx,by,K,1); g2.fillRect(bx,by,1,K);
+      g2.fillStyle='#000'; g2.globalAlpha=0.52;
+      g2.fillRect(bx,by+K-1,K,1); g2.fillRect(bx+K-1,by,1,K);
+      g2.globalAlpha=1;
     }
   }
   sphereCache[key]=c2; return c2;
 }
 function drawSphere(px,py,rad,col,alpha){
   if(rad<1.6){ ctx.globalAlpha=alpha; ctx.fillStyle=col; ctx.fillRect(px-rad,py-rad,rad*2,rad*2); ctx.globalAlpha=1; return; }
-  var spr=sphereSprite(col);
+  var n=Math.max(7,Math.min(18,Math.ceil(rad*2/5.5)));
+  var spr=sphereSprite(col,n);
   ctx.globalAlpha=alpha;
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(spr,px-rad,py-rad,rad*2,rad*2);
