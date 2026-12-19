@@ -165,8 +165,9 @@ for(var i=0;i<DEPTS.length;i++){
     pl.parts.push({lx:0,lz:0,y:0,s:3.2,c:rgb(mix(pc,[255,255,255],0.85)),a:1});
     planets.push(pl);
     if(tool.m){
+      pl.big=tool.m.length>=6; pl.mrad=pl.big?30:0;
       for(var m=0;m<tool.m.length;m++){
-        pl.moons.push({name:tool.m[m],ang:m*(Math.PI*2/tool.m.length),sp:1.5,rad:18+(m%3)*7,parts:[{s:1.5+0.7*rnd(),c:rgb(mix(pc,[255,255,255],0.6)),a:0.95}]});
+        pl.moons.push({name:tool.m[m],ang:m*(Math.PI*2/tool.m.length),sp:pl.big?1.05:1.5,rad:pl.big?(36+(m%3)*9):(18+(m%3)*7),parts:[{s:1.5+0.7*rnd(),c:rgb(mix(pc,[255,255,255],0.6)),a:0.95}]});
       }
     }
   }
@@ -435,10 +436,16 @@ function drawBodies(){
       var pp=projectG(pl.wx,pl.wy,pl.wz);
       pl.sx=pp.x; pl.sy=pp.y; pl.r=Math.max(9,7*SC);
       var pfog=fogOf(pp.d);
-      var prad=Math.max(2.2,8.8*SC);
+      var prad=Math.max(2.2,8.8*SC*(pl.big?1.9:1));
       if(pp.x>-90&&pp.y>-90&&pp.x<W+90&&pp.y<H+90){
         ctx.globalAlpha=pfog;
         drawSphere(pp.x,pp.y,prad,pl.rgb,pfog);
+        if(pl.big&&SC>0.5){
+          var rr=pl.mrad*SC;
+          ctx.globalAlpha=0.30*pfog; ctx.strokeStyle=pl.rgb; ctx.lineWidth=Math.max(0.6,0.9*Math.min(2,SC));
+          ctx.beginPath(); ctx.ellipse(pp.x,pp.y,rr,rr*0.55,0,0,Math.PI*2); ctx.stroke();
+          ctx.globalAlpha=1;
+        }
       }
       for(var m=0;m<pl.moons.length;m++){
         var mo=pl.moons[m];
