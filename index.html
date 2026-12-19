@@ -143,7 +143,7 @@ for(var i=0;i<DEPTS.length;i++){
   }
   for(var j=0;j<d.t.length;j++){
     var tool=d.t[j];
-    var pr=58+j*17;
+    var pr=78+j*18;
     var pl={d:i,t:j,pr:pr,ang:rnd()*Math.PI*2,sp:0.34*Math.pow(50/pr,1.25),inc:0.16+0.1*rnd(),x:0,y:0,sx:0,sy:0,r:0,parts:[],moons:[]};
     var pc=mix(base,[255,255,255],0.3);
     for(var q=0;q<18;q++){
@@ -410,7 +410,7 @@ function zoomAt(nz,mx,my){
 }
 function startFlight(){ flight={fx:panX,fy:panY,t0:pt,dur:0.72,p:0}; }
 function flyStar(i){ focus=i; follow={ref:stars[i],ring:function(){return Math.max(16,(stars[i].rad||24)*SC+6);}}; tzoom=3.8; sel=stars[i]; startFlight(); showDept(i); }
-function flyPlanet(pl){ focus=pl.d; follow={ref:pl,ring:function(){return Math.max(16,pl.r*2.2);}}; tzoom=9.5; sel=pl; startFlight(); showTool(pl); }
+function flyPlanet(pl){ focus=pl.d; follow={ref:pl,ring:function(){return Math.max(18,pl.r*2.1);}}; tzoom=9.5; sel=pl; startFlight(); showTool(pl); }
 function flyMoon(pl,mo){ focus=pl.d; follow={ref:mo,ring:function(){return 11;}}; tzoom=11; sel=mo; startFlight(); showTool(pl); }
 function resetView(){ follow=null; flight=null; sel=null; focus=-1; tzoom=1; tpanX=0; tpanY=0; hideCard(); }
 
