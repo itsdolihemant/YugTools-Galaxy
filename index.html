@@ -75,7 +75,8 @@ body.cine .hud{opacity:0!important;pointer-events:none!important;transition:opac
 #drawer .dw{padding:18px 20px 0;font-size:12.5px;color:#6f7d92;line-height:1.5}
 /* ---- Made by YugTools ---- */
 #mfoot{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 34px);
-  width:240px;height:130px;z-index:36;pointer-events:none;opacity:0;transition:opacity .5s}
+  width:240px;height:130px;z-index:36;pointer-events:none;opacity:0;transition:opacity .5s,bottom .28s cubic-bezier(.22,.7,.3,1)}
+body.cardopen #mfoot{bottom:calc(env(safe-area-inset-bottom,0px) + 34px + var(--cardlift,0px))}
 #mfoot.on{opacity:1}
 #mfc{position:absolute;inset:0;width:100%;height:100%;display:block}
 #mft{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;
@@ -1179,7 +1180,7 @@ function resetView(){ follow=null; flight=null; sel=null; focus=-1; tzoom=1; tpa
 /* ---- card ---- */
 var card=document.getElementById('card'), ctitle=document.getElementById('ctitle'),
     csub=document.getElementById('csub'), chipsEl=document.getElementById('chips');
-function hideCard(){ card.classList.remove('on'); }
+function hideCard(){ card.classList.remove('on'); document.body.classList.remove('cardopen'); }
 function showCard(title,sub,chips){
   hideHint();
   ctitle.textContent=title; csub.textContent=sub; chipsEl.innerHTML='';
@@ -1191,6 +1192,12 @@ function showCard(title,sub,chips){
     })(chips[i]);
   }
   card.classList.add('on');
+  liftFoot();
+}
+function liftFoot(){
+  var h=card.offsetHeight||0;
+  document.documentElement.style.setProperty('--cardlift',Math.max(0,h-24)+'px');
+  document.body.classList.add('cardopen');
 }
 function showDept(i){
   var d=DEPTS[i], chips=[];
@@ -1555,7 +1562,7 @@ function drawMadeFoot(){
         var pt=mf.parts[i];
         if(k===0 ? (i>=100) : (i<100)) continue;
         var ang=pt.a + t*0.55*pt.s*2.0;
-        var ex=Math.cos(ang)*78*pt.r, ey=Math.sin(ang)*13*pt.r;
+        var ex=Math.cos(ang)*70*pt.r, ey=Math.sin(ang)*30*pt.r;
         var X=cxm + ex*ct - ey*st, Y=cym + ex*st + ey*ct;
         var sz=1.15*pt.z*rin;
         mfx.globalAlpha=Math.min(1,0.75*rin)*(0.55+0.45*Math.abs(Math.sin(ang)));
