@@ -1382,7 +1382,7 @@ function tick(dt){
     if(cine.t>=CINE_SETTLE&&intro<1) intro=Math.min(1,intro+dt/6.5);
     if(cine.t>=CINE_LOGO&&logoIn<1) logoIn=Math.min(1,logoIn+dt/2.2);
   } else { if(intro<1) intro=Math.min(1,intro+dt/INTRO_DUR); logoIn=1; }
-  if(!cine.on){ if(!mf.started){ mf.started=true; mf.t=0; } mf.t+=dt; }
+  if(!cine.on){ if(!mf.started){ mf.started=true; mf.t=0; if(mfEl){ mfEl.style.transition='none'; mfEl.classList.add('on'); } } mf.t+=dt; }
   zoom+=(tzoom-zoom)*Math.min(1,dt*4.5);
   if(Math.abs(TILT-ttilt)>0.0005){ SIN=Math.sin(ttilt+(TILT-ttilt)*0.0); TILT=ttilt; SIN=Math.sin(TILT); COS=Math.cos(TILT); }
   SC=fitK*zoom;
@@ -1523,7 +1523,6 @@ function mfStar(x,y,dx,dy,rgb){
 function drawMadeFoot(){
   if(!mfc||!mfx||!mf.started) return;
   var t=mf.t, cxm=MFW/2, cym=MFH/2;
-  if(mfEl&&!mfEl.classList.contains('on')) mfEl.classList.add('on');
   mfx.clearRect(0,0,MFW,MFH);
   /* two stars fly in from the top corners */
   if(t<1.15){
