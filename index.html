@@ -250,7 +250,7 @@ function drawRingHalf(rp, front){
 }
 
 /* ---- comet that falls into a ring ---- */
-var comet=null, cnext=21.0, cidx=0, bursts=[];
+var comet=null, cnext=18.0, cidx=0, bursts=[];
 function spawnComet(){
   if(!RINGS.length) return;
   var rp=RINGS[cidx%RINGS.length];
@@ -788,7 +788,7 @@ function updateWorld(){
 
 /* ---- intro cinematic ---- */
 var cine={t:0, on:true, parts:null, flash:0};
-var CINE_END=18.2, CINE_HIT=6.0, CINE_SETTLE=9.0, CINE_LOGO=15.0, CINE_HUD=17.0, CINE_FLY=4.0;
+var CINE_END=15.2, CINE_HIT=3.0, CINE_SETTLE=6.0, CINE_LOGO=12.0, CINE_HUD=14.0, CINE_FLY=2.0;
 function buildCine(){
   var n=760, parts=[];
   for(var i=0;i<n;i++){
