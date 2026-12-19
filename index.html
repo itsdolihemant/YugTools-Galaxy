@@ -105,7 +105,12 @@ var LOGO='data:image/webp;base64,UklGRmIeAABXRUJQVlA4IFYeAABwfACdASoAAQABPj0ejUQ
 var cv=document.getElementById('cv');
 var ctx=cv.getContext('2d',{alpha:false});
 var W=0,H=0,DPR=1,cx=0,cy=0,fitK=0.3;
-var TILT=0.82, SIN=Math.sin(TILT), COS=Math.cos(TILT);
+var TILT=0.82, SIN=Math.sin(TILT), COS=Math.cos(TILT), ttilt=TILT;
+function setTilt(t){
+  ttilt=Math.max(-1.30,Math.min(1.30,t));
+  TILT=ttilt; SIN=Math.sin(TILT); COS=Math.cos(TILT);
+  fitK=Math.min((W*0.44)/STAR_R,(H*0.44)/(STAR_R*Math.max(0.35,Math.abs(SIN))));
+}
 var STAR_R=430, LOGO_R=128, CELL=0;
 var spin=0, SPIN_SPEED=0.075;
 var zoom=1, tzoom=1, panX=0, panY=0, tpanX=0, tpanY=0;
@@ -152,6 +157,7 @@ for(var i=0;i<DEPTS.length;i++){
     var pr=78+j*18;
     var pl={d:i,t:j,pr:pr,ang:rnd()*Math.PI*2,sp:0.34*Math.pow(50/pr,1.25),inc:0.16+0.1*rnd(),x:0,y:0,sx:0,sy:0,r:0,parts:[],moons:[]};
     var pc=mix(base,[255,255,255],0.3);
+    pl.rgb=mix(base,[255,255,255],0.45);
     for(var q=0;q<18;q++){
       var rr3=8.4*Math.sqrt(rnd()), a3=rnd()*Math.PI*2;
       pl.parts.push({lx:Math.cos(a3)*rr3,lz:Math.sin(a3)*rr3,y:(rnd()-0.5)*2.5,s:2.2+2.2*rnd(),c:rgb(mix(pc,[255,255,255],0.55*rnd())),a:0.94+0.06*rnd()});
@@ -204,6 +210,8 @@ function drawField(){
   var sc=SC, gs=(zoom>2.2?2:1);
   var f0=Math.max(0,Math.min(1,(intro-0.02)/0.55));
   var f1=Math.max(0,Math.min(1,(intro-0.40)/0.62));
+  var inSys=Math.max(0,Math.min(1,(zoom-1.9)/0.5));
+  f0*=(1-0.93*inSys); f1*=(1-0.93*inSys);
   if(f0<=0&&f1<=0) return;
   var c,a,g,i;
   for(c=0;c<FCOL.length;c++)for(a=0;a<FAL.length;a++){ FBK[c][a][0].length=0; FBK[c][a][1].length=0; }
@@ -281,6 +289,42 @@ function drawTile(x,y,sz,col,al){
   ctx.globalAlpha=1;
 }
 
+/* ---- level of detail: on-screen pixel size stays bounded ---- */
+var MAXT=13, LODMAX=6;
+function h2(a,b,c){ var h=(a*73856093)^(b*19349663)^(c*83492791); h=(h^(h>>>13))*1274126177; return ((h^(h>>>16))>>>0)/4294967296; }
+function drawTileLOD(x,y,sz,col,al,shade){
+  if(sz<=MAXT){ drawTile(x,y,sz,col,al); return; }
+  var k=Math.min(LODMAX,Math.ceil(sz/MAXT)), sub=sz/k, i, j;
+  for(j=0;j<k;j++)for(i=0;i<k;i++){
+    var f=shade?shade(i,j,k):1;
+    f*=0.90+0.20*h2(i,j,(x*7+y*13)|0);
+    drawTile(x+i*sub,y+j*sub,sub,col,al*(f>1?1:f));
+  }
+}
+
+/* ---- pixel sphere: planets stay objects at every zoom, pixel size bounded ---- */
+var SPCELL=5.5;
+function drawSphere(px,py,rad,col,alpha){
+  if(rad<1.6){ ctx.globalAlpha=alpha; ctx.fillStyle=col; ctx.fillRect(px-rad,py-rad,rad*2,rad*2); ctx.globalAlpha=1; return; }
+  var n=Math.max(5,Math.min(30,Math.ceil(rad*2/SPCELL)));
+  var cs=(rad*2)/n, r0=col[0], g0=col[1], b0=col[2];
+  for(var j=0;j<n;j++){
+    var v=(j+0.5)/n*2-1;
+    for(var i=0;i<n;i++){
+      var u=(i+0.5)/n*2-1, d2=u*u+v*v;
+      if(d2>1) continue;
+      var z=Math.sqrt(1-d2);
+      var lam=-0.42*u-0.52*v+0.74*z;
+      if(lam<0) lam=0;
+      var k=(0.16+0.98*lam)*(0.62+0.38*z);
+      ctx.fillStyle='rgb('+((r0*k)|0)+','+((g0*k)|0)+','+((b0*k)|0)+')';
+      ctx.fillRect(px-rad+i*cs,py-rad+j*cs,cs-0.12,cs-0.12);
+    }
+  }
+  ctx.globalAlpha=alpha;
+  ctx.globalAlpha=1;
+}
+
 /* ---- camera ---- */
 var SC=0.3, pt=0;
 function projectG(x,y,z){
@@ -337,9 +381,11 @@ function drawFrame(){
 }
 
 function drawLogo(){
+  var la=1-Math.max(0,Math.min(1,(zoom-1.9)/0.45));
+  if(la<=0.02) return;
   var sz=CELL*0.97*SC, ox=cx+panX, oy=cy+panY;
   if(sz<0.55){
-    ctx.globalAlpha=0.9; ctx.fillStyle='#8fd8ff';
+    ctx.globalAlpha=0.9*la; ctx.fillStyle='#8fd8ff';
     ctx.fillRect(ox-LOGO_R*SC,oy-LOGO_R*SC,LOGO_R*2*SC,LOGO_R*2*SC);
     ctx.globalAlpha=1; return;
   }
@@ -348,7 +394,7 @@ function drawLogo(){
     var p=logoP[i];
     var x=ox+p.x*SC-sz/2, y=oy+p.y*SC-sz/2;
     if(x<-lim||y<-lim||x>W+lim||y>H+lim) continue;
-    drawTile(x,y,sz,p.c,p.a*Math.min(1,intro*2.2));
+    drawTile(x,y,sz,p.c,p.a*Math.min(1,intro*2.2)*la);
   }
 }
 
@@ -365,7 +411,7 @@ function drawBodies(){
       var q=projectG(st.wx+sp.lx,st.wy+sp.y,st.wz+sp.lz);
       var sz=Math.max(1.5,sp.s*SC*(1+q.d*0.00022));
       if(q.x<-30||q.y<-30||q.x>W+30||q.y>H+30) continue;
-      drawTile(q.x-sz/2,q.y-sz/2,sz,sp.c,sp.a*fog);
+      drawTileLOD(q.x-sz/2,q.y-sz/2,sz,sp.c,sp.a*fog,null);
     }
     for(var j=0;j<planets.length;j++){
       var pl=planets[j];
@@ -373,20 +419,18 @@ function drawBodies(){
       var pp=projectG(pl.wx,pl.wy,pl.wz);
       pl.sx=pp.x; pl.sy=pp.y; pl.r=Math.max(9,7*SC);
       var pfog=fogOf(pp.d);
-      for(var a=0;a<pl.parts.length;a++){
-        var pa=pl.parts[a];
-        var r2=projectG(pl.wx+pa.lx,pl.wy+pa.y,pl.wz+pa.lz);
-        var s2=Math.max(1.4,pa.s*SC*(1+r2.d*0.00022));
-        if(r2.x<-30||r2.y<-30||r2.x>W+30||r2.y>H+30) continue;
-        drawTile(r2.x-s2/2,r2.y-s2/2,s2,pa.c,pa.a*pfog);
+      var prad=Math.max(2.2,8.8*SC);
+      if(pp.x>-90&&pp.y>-90&&pp.x<W+90&&pp.y<H+90){
+        ctx.globalAlpha=pfog;
+        drawSphere(pp.x,pp.y,prad,pl.rgb,pfog);
       }
       for(var m=0;m<pl.moons.length;m++){
         var mo=pl.moons[m];
         var mp=projectG(mo.wx,mo.wy,mo.wz);
         mo.sx=mp.x; mo.sy=mp.y;
-        var ms=Math.max(2.6,2.8*SC);
+        var ms=Math.max(2.2,3.0*SC);
         if(mp.x<-30||mp.y<-30||mp.x>W+30||mp.y>H+30) continue;
-        drawTile(mp.x-ms/2,mp.y-ms/2,ms,pl.parts[0].c,fogOf(mp.d));
+        drawSphere(mp.x,mp.y,ms,pl.rgb,fogOf(mp.d));
       }
     }
   }
@@ -412,7 +456,7 @@ function drawLabels(){
   for(j=0;j<planets.length;j++){ var pl0=planets[j];
     if(pl0.sx===undefined) continue;
     var pr0=Math.max(10,pl0.r*1.05);
-    if(pr0*2>26) bodies.push({x:pl0.sx,y:pl0.sy,w:pr0*2,h:pr0*2});
+    if(pr0*2>12) bodies.push({x:pl0.sx,y:pl0.sy,w:pr0*2,h:pr0*2});
     if(zoom>=5){
       for(m=0;m<pl0.moons.length;m++){ var mo0=pl0.moons[m];
         if(mo0.sx===undefined) continue;
@@ -428,7 +472,8 @@ function drawLabels(){
   function pick(sx,sy,r,bw,bh){
     var g=r+bh/2+7, k, b;
     var cands=[[0,g],[0,-g],[bw*0.55,g],[-bw*0.55,g],[bw*0.55,-g],[-bw*0.55,-g],
-      [0,g+bh+4],[0,-g-bh-4],[bw*0.4,g+bh+4],[-bw*0.4,g+bh+4]];
+      [0,g+bh+4],[0,-g-bh-4],[bw*0.4,g+bh+4],[-bw*0.4,g+bh+4],
+      [bw*0.9,g],[bw*0.9,-g],[-bw*0.9,g],[-bw*0.9,-g],[0,g+bh*2+8],[bw*0.6,g+bh+4],[-bw*0.6,g+bh+4]];
     for(k=0;k<cands.length;k++){
       b={x:Math.max(bw/2+6,Math.min(W-bw/2-6,sx+cands[k][0])),y:sy+cands[k][1],w:bw,h:bh};
       if(clear(b)){ boxes.push(b); return b; }
@@ -449,7 +494,12 @@ function drawLabels(){
     var tw=ctx.measureText(DEPTS[st.i].n).width/2;
     var rad=Math.max(11,(st.rad||24)*SC*0.95);
     var b1=pick(st.sx,st.sy,rad,tw*2+12,dfs+7);
-    if(!b1){ st.hitL=null; continue; }
+    if(!b1){
+      var bw2=tw*2+12, g2=rad+(dfs+7)/2+7;
+      var yy=(st.sy+g2>H-6)?st.sy-g2:st.sy+g2;
+      b1={x:Math.max(bw2/2+4,Math.min(W-bw2/2-4,st.sx)),y:yy,w:bw2,h:dfs+7};
+      boxes.push(b1);
+    }
     lab(DEPTS[st.i].n,b1.x,b1.y,DEPTS[st.i].c,(zoom>1.6?0.95:0.85)*lf,3.6);
     st.hitL=b1;
     if(zoom>=1.9){
@@ -512,7 +562,13 @@ function zoomAt(nz,mx,my){
   tpanX=panX; tpanY=panY; follow=null; flight=null;
 }
 function startFlight(){ flight={fx:panX,fy:panY,t0:pt,dur:0.72,p:0}; }
-function flyStar(i){ focus=i; follow={ref:stars[i],ring:function(){return Math.max(16,(stars[i].rad||24)*SC+6);}}; tzoom=3.8; sel=stars[i]; startFlight(); showDept(i); }
+function fitSystem(i){
+  var mx=60, j;
+  for(j=0;j<planets.length;j++){ if(planets[j].d===i && planets[j].pr>mx) mx=planets[j].pr; }
+  var want=(Math.min(W,H)*0.42)/(mx*fitK);
+  return Math.max(2.1,Math.min(5.6,want));
+}
+function flyStar(i){ focus=i; follow={ref:stars[i],ring:function(){return Math.max(16,(stars[i].rad||24)*SC+6);}}; tzoom=fitSystem(i); sel=stars[i]; startFlight(); showDept(i); }
 function flyPlanet(pl){ focus=pl.d; follow={ref:pl,ring:function(){return Math.max(18,pl.r*2.1);}}; tzoom=9.5; sel=pl; startFlight(); showTool(pl); }
 function flyMoon(pl,mo){ focus=pl.d; follow={ref:mo,ring:function(){return 11;}}; tzoom=11; sel=mo; startFlight(); showTool(pl); }
 function resetView(){ follow=null; flight=null; sel=null; focus=-1; tzoom=1; tpanX=0; tpanY=0; hideCard(); }
@@ -584,8 +640,8 @@ function onMove(e){
   p.x=e.clientX; p.y=e.clientY;
   if(pts.size===1){
     if(down) down.moved+=Math.abs(dx)+Math.abs(dy);
-    if(zoom>1.02){ panX+=dx; panY+=dy; tpanX=panX; tpanY=panY; follow=null; flight=null; }
-    else { spin+=dx*0.0062; }
+    spin+=dx*0.0062;
+    if(Math.abs(dy)>0.6){ setTilt(ttilt+dy*0.0035); follow=null; flight=null; }
   } else if(pts.size===2){
     var m=mid(), d=dist2();
     if(lastDist>0){ zoomAt(zoom*(d/lastDist),m[0],m[1]); }
@@ -720,6 +776,7 @@ function tick(dt){
   pt+=dt; spin+=SPIN_SPEED*dt; fspin=spin*0.55; flash+=dt;
   if(intro<1) intro=Math.min(1,intro+dt/INTRO_DUR);
   zoom+=(tzoom-zoom)*Math.min(1,dt*4.5);
+  if(Math.abs(TILT-ttilt)>0.0005){ SIN=Math.sin(ttilt+(TILT-ttilt)*0.0); TILT=ttilt; SIN=Math.sin(TILT); COS=Math.cos(TILT); }
   SC=fitK*zoom;
   var tracking=false;
   if(follow && follow.ref.wx!==undefined){
@@ -762,6 +819,7 @@ window.__g={
   step:function(sec){ var n=Math.round(sec/0.016); for(var i=0;i<n;i++) tick(0.016); drawFrame(); },
   perf:function(n){ n=n||60; var t0=performance.now(); for(var i=0;i<n;i++){ tick(0.016); drawFrame(); } var t1=performance.now(); return (t1-t0)/n; },
   field:function(n){ buildField(n); },
+  tilt:function(t){ if(t===undefined) return ttilt; setTilt(t); },
   bodies:function(){ return planets.length+'p/'+stars.length+'s/'+logoP.length+'lp'; },
   tap:tap, flyStar:flyStar, flyPlanet:flyPlanet, search:search, reset:resetView,
   flyP:function(i){flyPlanet(planets[i]);}, flyM:function(i,m){flyMoon(planets[i],planets[i].moons[m]);},
