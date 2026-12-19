@@ -411,10 +411,12 @@ function showTool(pl){
   showCard(t.n, sub, chips);
 }
 function openTool(u){
-  var url=BASE+u, w=null;
-  try{ w=window.open(url,'_blank'); }catch(e){}
-  if(w){ try{ w.opener=null; }catch(e){} }
-  else location.href=url;
+  var a=document.createElement('a');
+  a.href=BASE+u; a.target='_blank'; a.rel='noopener noreferrer';
+  a.style.display='none';
+  document.body.appendChild(a);
+  try{ a.click(); }catch(e){ location.href=BASE+u; }
+  setTimeout(function(){ if(a.parentNode) a.parentNode.removeChild(a); },0);
 }
 document.getElementById('cclose').onclick=function(){ hideCard(); sel=null; };
 
